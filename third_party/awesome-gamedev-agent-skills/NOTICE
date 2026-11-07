@@ -1,0 +1,19 @@
+This project vendors selected Agent Skills from:
+
+  awesome-gamedev-agent-skills
+  https://github.com/gamedev-skills/awesome-gamedev-agent-skills
+  Copyright 2026 Abhishek Barali and the awesome-gamedev-agent-skills contributors
+  Licensed under the Apache License, Version 2.0 (see LICENSE in this directory).
+
+Copied unmodified into .agents/skills/ on 2026-11-08:
+
+  - fps-shooter              (from skills/genres/fps-shooter)
+  - level-design             (from skills/disciplines/level-design)
+  - game-feel                (from skills/disciplines/game-feel)
+  - game-ai                  (from skills/disciplines/game-ai)
+  - game-ui-ux               (from skills/disciplines/game-ui-ux)
+  - audio-design             (from skills/disciplines/audio-design)
+  - performance-optimization (from skills/disciplines/performance-optimization)
+
+No modifications were made to the copied files. Local project-specific skills
+(prefixed with `vb-`) are original work and are not covered by the license above.

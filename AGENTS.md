@@ -1,7 +1,7 @@
 # AGENTS.md — Vein Breaker
 
 > 本项目的一页契约。任何 AI 会话开始前必须先读本文件。
-> 当前状态：**Prototype 0.1 可运行**（射击采矿）。
+> 当前状态：**设计阶段（G0 之前）**。S0 射击原型已冻结为技术验证，不作为主线继续堆功能。
 
 ## 1. 项目
 
@@ -13,6 +13,18 @@ Rust + Bevy + Avian，Windows 桌面优先。
 - 实现说明：[docs/prototype-01.md](docs/prototype-01.md)
 - 目标架构：[docs/architecture.md](docs/architecture.md)
 - 工作流：[docs/ai-workflow.md](docs/ai-workflow.md)
+- **制作路线图（当前计划）：[docs/roadmap.md](docs/roadmap.md)**
+- **技能库：[docs/skills.md](docs/skills.md)**
+
+## 1.1 当前阶段的硬规则（内容先行）
+
+1. **没有设计文档的玩法系统不写代码**。设计文档在 `docs/design/NN-*.md`，
+   顺序见 `vb-design-bible` 技能。
+2. **没有内容需求的技术不做**。架构只实现设计翻译出的需求表。
+3. **当前只做 A 阶段（设计基础）**：vision → character → world → level grammar →
+   combat → economy → art/audio → G0 评审。
+4. G0 通过前，不新增玩法代码；原型只用于验证手感假设。
+5. 任何"想加一个…"先做支柱测试：强化哪条支柱？删掉会失去什么？
 
 ## 2. 技术栈（版本锁定，勿擅自升级）
 
@@ -113,16 +125,29 @@ docs/                   设计、规格、架构、原型说明
 
 | 文件 | 作用 |
 |---|---|
-| `docs/design-brief.md` | 方向、缺口、下一步 |
-| `docs/gameplay-spec.md` | 已实现的规则与数值 |
-| `docs/prototype-01.md` | 代码地图、决策、踩坑 |
-| `docs/architecture.md` | 目标架构 |
+| `docs/roadmap.md` | 阶段计划、范围阶梯、Gate 与预算（**先读这个**） |
+| `docs/skills.md` | 技能库清单、来源、许可、用法 |
+| `docs/design/` | 设计文档（vision → character → …） |
+| `docs/design-brief.md` | S0 原型的方向记录 |
+| `docs/gameplay-spec.md` | S0 原型已实现的规则与数值 |
+| `docs/prototype-01.md` | 原型代码地图、决策、踩坑 |
+| `docs/architecture.md` | 目标架构（B 阶段再更新） |
 | `docs/ai-workflow.md` | 开发流程与验证阶梯 |
 | `docs/specs/NNN-*.md` | 单次功能规格 |
 | `docs/adr/NNNN-*.md` | 架构决策 |
 
-## 10. 项目技能
+## 10. 技能
 
-| 技能 | 作用 |
+| 技能 | 用途 |
 |---|---|
-| `vb-dev-loop` | 每轮开发的执行流程 |
+| `vb-design-bible` | 设计文档流程 + G0 评审（当前阶段主技能） |
+| `vb-dev-loop` | 代码实现循环 |
+| `fps-shooter` | 射击模型、TTK、后坐、手感旋钮 |
+| `level-design` | 灰盒、度量、节奏、遭遇 |
+| `game-feel` | 顿帧、震屏、反馈分层 |
+| `game-ai` | 敌人 FSM / 行为树 |
+| `game-ui-ux` | HUD、菜单、焦点导航 |
+| `audio-design` | 总线、自适应音乐、SFX |
+| `performance-optimization` | 帧预算与优化 |
+
+来源与许可见 [docs/skills.md](docs/skills.md)。
