@@ -4,6 +4,7 @@ mod hud;
 mod level;
 mod mining;
 mod player;
+mod presentation;
 mod shared;
 mod viewmodel;
 mod weapon;
@@ -27,6 +28,7 @@ fn main() {
         .add_plugins((
             level::LevelPlugin,
             player::PlayerPlugin,
+            presentation::PresentationPlugin,
             fx::FxPlugin,
             viewmodel::ViewModelPlugin,
             weapon::WeaponPlugin,

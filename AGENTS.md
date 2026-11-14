@@ -133,6 +133,8 @@ docs/                   设计、规格、架构、原型说明
 | `docs/prototype-01.md` | 原型代码地图、决策、踩坑 |
 | `docs/architecture.md` | 目标架构（B 阶段再更新） |
 | `docs/ai-workflow.md` | 开发流程与验证阶梯 |
+| `docs/research/saltline-teardown.md` | 参考作品拆解（表现层对标） |
+| `docs/research/saltline-port-plan.md` | 移植阶段与验收 |
 | `docs/specs/NNN-*.md` | 单次功能规格 |
 | `docs/adr/NNNN-*.md` | 架构决策 |
 

@@ -1,6 +1,8 @@
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 
+use crate::player::LookLocked;
+
 pub struct DevPlugin;
 
 #[derive(Resource)]
@@ -19,6 +21,7 @@ impl Plugin for DevPlugin {
                 .cloned()
                 .unwrap_or_else(|| "screenshot.png".to_string());
             app.insert_resource(ScreenshotMode { path });
+            app.insert_resource(LookLocked);
             app.add_systems(Update, take_screenshot);
         }
     }

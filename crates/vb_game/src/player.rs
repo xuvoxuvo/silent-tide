@@ -30,6 +30,10 @@ pub struct MoveTuning {
 #[derive(Resource, Default)]
 pub struct Recoil(pub f32);
 
+/// Inserted by screenshot/dev modes so the camera stays at a known pose.
+#[derive(Resource)]
+pub struct LookLocked;
+
 const MOUSE_SENSITIVITY: f32 = 0.0022;
 const EYE_HEIGHT: f32 = 1.0;
 
@@ -77,8 +81,12 @@ fn spawn_player(mut commands: Commands) {
     ));
 }
 
-fn grab_cursor(mut cursor: Query<&mut CursorOptions>, mut done: Local<bool>) {
-    if *done {
+fn grab_cursor(
+    mut cursor: Query<&mut CursorOptions>,
+    locked: Option<Res<LookLocked>>,
+    mut done: Local<bool>,
+) {
+    if *done || locked.is_some() {
         return;
     }
     let Ok(mut cursor) = cursor.single_mut() else {
@@ -89,7 +97,14 @@ fn grab_cursor(mut cursor: Query<&mut CursorOptions>, mut done: Local<bool>) {
     *done = true;
 }
 
-fn look(mouse: Res<AccumulatedMouseMotion>, mut player: Query<&mut Look, With<Player>>) {
+fn look(
+    mouse: Res<AccumulatedMouseMotion>,
+    locked: Option<Res<LookLocked>>,
+    mut player: Query<&mut Look, With<Player>>,
+) {
+    if locked.is_some() {
+        return;
+    }
     let Ok(mut look) = player.single_mut() else {
         return;
     };

@@ -14,6 +14,8 @@
 | [docs/skills.md](docs/skills.md) | 专业游戏技能库（设计/关卡/手感/AI/UI/音频/性能） |
 | [AGENTS.md](AGENTS.md) | 给 AI 的一页契约（含"内容先行"硬规则） |
 | [docs/design/](docs/design/) | 设计文档（愿景 → 角色 → 世界 → 关卡 → 战斗 → 经济） |
+| [docs/research/saltline-teardown.md](docs/research/saltline-teardown.md) | 参考作品 Saltline 的渲染/手感/音频拆解 |
+| [docs/research/saltline-port-plan.md](docs/research/saltline-port-plan.md) | 向本项目移植的分阶段计划 |
 
 ## 计划一句话
 
