@@ -31,6 +31,18 @@
 cargo run --offline
 ```
 
+## Saltline 移植版（进行中）
+
+按参考作品 [Saltline](https://github.com/action-game-design/saltline-fable-5.2) 逐项移植的
+平行工程，独立的模块与文档：
+
+```powershell
+cargo run -p saltline_port --offline
+```
+
+场景、雨、第一人称操控、武器数值、敌人、继电器目标、HUD 与基础音频已可玩；
+模块说明与保真度矩阵见 [docs/research/saltline-port-modules.md](docs/research/saltline-port-modules.md)。
+
 ![S0 prototype](docs/images/prototype.png)
 
 它能跑：第一人称移动、hitscan 射击、三种矿砖、矿石磁吸、HUD、`R` 重建。
