@@ -5,6 +5,8 @@
 //! with water beyond it, and three relay sites.
 
 use avian3d::prelude::*;
+use bevy::light::{NotShadowCaster, NotShadowReceiver};
+use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 
 use crate::config::{QUAY_EDGE_X, SEA_Y};
@@ -110,6 +112,8 @@ fn setup_world(
         container: container.clone(),
         puddle: puddle.clone(),
     });
+
+    spawn_sky(&mut commands, &mut meshes, &mut materials);
 
     // Sea far below the quay.
     commands.spawn((
@@ -240,7 +244,7 @@ fn setup_world(
         ));
     }
 
-    // Sodium lamps.
+    // Sodium lamps with visible cones.
     for (x, z) in [(-13.0, 6.0), (13.0, -10.0), (0.0, -26.0)] {
         commands.spawn((
             PointLight {
@@ -251,6 +255,17 @@ fn setup_world(
             },
             Transform::from_xyz(x, 7.0, z),
         ));
+        commands.spawn((
+            SpotLight {
+                color: Color::srgb(1.0, 0.62, 0.28),
+                intensity: 1_800_000.0,
+                range: 26.0,
+                outer_angle: 0.8,
+                inner_angle: 0.35,
+                ..default()
+            },
+            Transform::from_xyz(x, 7.0, z).looking_at(Vec3::new(x, 0.0, z), Vec3::Y),
+        ));
         spawn_block(
             &mut commands,
             &cube,
@@ -260,6 +275,29 @@ fn setup_world(
             0.0,
         );
     }
+
+    // Distant silhouettes and a moored hull keep the horizon from being empty.
+    for i in 0..10 {
+        let z = -30.0 + i as f32 * 7.0;
+        for x in [-24.0f32, 24.0] {
+            spawn_block(
+                &mut commands,
+                &cube,
+                &metal,
+                Vec3::new(x, 2.5, z),
+                Vec3::new(3.2, 5.0, 6.0),
+                0.0,
+            );
+        }
+    }
+    spawn_block(
+        &mut commands,
+        &cube,
+        &metal,
+        Vec3::new(44.0, 2.0, 0.0),
+        Vec3::new(26.0, 8.0, 70.0),
+        0.0,
+    );
 
     // Low dusk sun, raking across the wet deck.
     commands.spawn((
@@ -295,4 +333,69 @@ fn spawn_block(
 fn next(seed: &mut u32) -> u32 {
     *seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
     *seed
+}
+
+/// A vertex-coloured sky dome with a warm glow around the low sun.
+fn spawn_sky(
+    commands: &mut Commands,
+    meshes: &mut Assets<Mesh>,
+    materials: &mut Assets<StandardMaterial>,
+) {
+    let Ok(mut mesh) = Sphere::new(300.0).mesh().ico(4) else {
+        return;
+    };
+    let Some(VertexAttributeValues::Float32x3(positions)) =
+        mesh.attribute(Mesh::ATTRIBUTE_POSITION).cloned()
+    else {
+        return;
+    };
+
+    let sun = Vec3::new(0.916, 0.225, 0.331).normalize();
+    let colors: Vec<[f32; 4]> = positions
+        .iter()
+        .map(|p| {
+            let dir = Vec3::from_array(*p).normalize_or_zero();
+            let up = dir.y;
+            let base = if up >= 0.0 {
+                let t = up.powf(0.55);
+                Vec3::new(0.012, 0.020, 0.036).lerp(Vec3::new(0.16, 0.09, 0.055), 1.0 - t)
+            } else {
+                Vec3::new(0.16, 0.09, 0.055).lerp(Vec3::new(0.012, 0.016, 0.022), (-up).powf(0.5))
+            };
+            let glow = dir.dot(sun).max(0.0).powf(6.0) * 0.9;
+            let c = base + Vec3::new(1.0, 0.45, 0.12) * glow;
+            [c.x, c.y, c.z, 1.0]
+        })
+        .collect();
+    mesh.insert_attribute(
+        Mesh::ATTRIBUTE_COLOR,
+        VertexAttributeValues::Float32x4(colors),
+    );
+
+    let sky = materials.add(StandardMaterial {
+        base_color: Color::WHITE,
+        unlit: true,
+        cull_mode: None,
+        ..default()
+    });
+    commands.spawn((
+        Mesh3d(meshes.add(mesh)),
+        MeshMaterial3d(sky),
+        NotShadowCaster,
+        NotShadowReceiver,
+    ));
+
+    let sun_material = materials.add(StandardMaterial {
+        base_color: Color::srgb(1.0, 0.6, 0.25),
+        emissive: bevy::color::LinearRgba::rgb(18.0, 6.0, 1.2),
+        unlit: true,
+        ..default()
+    });
+    commands.spawn((
+        Mesh3d(meshes.add(Sphere::new(6.0))),
+        MeshMaterial3d(sun_material),
+        NotShadowCaster,
+        NotShadowReceiver,
+        Transform::from_translation(sun * 250.0),
+    ));
 }

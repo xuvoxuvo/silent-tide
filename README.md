@@ -42,6 +42,7 @@ cargo run -p saltline_port --offline
 
 场景、雨、第一人称操控、武器数值、敌人、继电器目标、HUD 与基础音频已可玩；
 模块说明与保真度矩阵见 [docs/research/saltline-port-modules.md](docs/research/saltline-port-modules.md)。
+与参考的画面差距、原因与补全计划见 [docs/research/visual-gap.md](docs/research/visual-gap.md)。
 
 ![S0 prototype](docs/images/prototype.png)
 

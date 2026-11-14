@@ -136,6 +136,7 @@ docs/                   设计、规格、架构、原型说明
 | `docs/research/saltline-teardown.md` | 参考作品拆解（表现层对标） |
 | `docs/research/saltline-port-plan.md` | 移植阶段与验收 |
 | `docs/research/saltline-port-modules.md` | 移植 crate 的模块与保真度矩阵 |
+| `docs/research/visual-gap.md` | 画面差距分析、复刻可行性与视觉冲刺计划 |
 | `docs/specs/NNN-*.md` | 单次功能规格 |
 | `docs/adr/NNNN-*.md` | 架构决策 |
 

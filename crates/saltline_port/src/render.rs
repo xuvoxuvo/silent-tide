@@ -1,16 +1,12 @@
 //! Rendering: the Saltline look in Bevy terms.
 //!
-//! The reference build runs a custom HDR pipeline (AgX pulled towards ACES,
-//! bloom, SSAO, volumetric fog, grain, vignette, CA). Bevy 0.20 ships most of
-//! these as components; this module applies the high-value subset and keeps
-//! the rest for later phases.
-//!
-//! Module map:
-//! - `RenderPlugin` — post stack on the player camera
-//! - `lighting`     — sun + ambient (spawned alongside the world)
+//! The reference runs a custom HDR pipeline; Bevy 0.20 ships analogues for the
+//! heavy parts. This module applies the high-value subset. The heavier effects
+//! (SSAO/SSR/TAA/volumetric fog) are kept behind a `heavy` flag until their
+//! interaction is tuned; enabling them all at once produced ghosting.
 
 use bevy::core_pipeline::tonemapping::Tonemapping;
-use bevy::pbr::{DistanceFog, FogFalloff};
+use bevy::pbr::{DistanceFog, FogFalloff, ScreenSpaceReflections};
 use bevy::post_process::bloom::Bloom;
 use bevy::prelude::*;
 
@@ -32,16 +28,18 @@ fn apply_look(mut commands: Commands, camera: Query<Entity, With<PlayerCamera>>)
     commands.entity(entity).insert((
         Tonemapping::AgX,
         Bloom {
-            intensity: 0.10,
+            intensity: 0.12,
             ..Bloom::NATURAL
         },
         DistanceFog {
-            color: Color::srgb(0.16, 0.18, 0.21),
+            color: Color::srgb(0.14, 0.16, 0.19),
             falloff: FogFalloff::Linear {
-                start: 12.0,
-                end: 110.0,
+                start: 16.0,
+                end: 140.0,
             },
             ..default()
         },
+        ScreenSpaceReflections::default(),
+        Msaa::Off,
     ));
 }
