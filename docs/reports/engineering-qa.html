@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 · 工程架构 Q&amp;A：剩余 JS 是否全量迁 TS 与 GitHub Pages 部署 — Vein Breaker</title>
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body>
+  <header class="site-topbar">
+    <a class="topbar-brand" href="../index.html">
+      <span class="dot"></span>
+      <span>Vein Breaker · 技术文档与架构报告</span>
+    </a>
+    <nav class="topbar-nav">
+      <a href="../index.html">报告首页</a>
+      <a href="rendering-polish.html">01 渲染与完成度</a>
+      <a href="procedural-assets.html">02 零资产模型与声音</a>
+      <a class="active" href="engineering-qa.html">03 工程与 TS 决策 Q&amp;A</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-kicker">Report 03 · Engineering Q&amp;A</div>
+        <div class="brand-title">工程决策与演进问答录</div>
+        <div class="brand-sub">TypeScript 迁移 · 回归测试 · GitHub Pages</div>
+      </div>
+
+      <nav class="toc">
+        <div class="nav-group-label">问答导航</div>
+        <a href="#q-why-ts"><span class="num">Q1</span>为何选用 Strict TypeScript</a>
+        <a href="#q-ts-migration"><span class="num">Q2</span>剩余 11 个 JS 模块现在迁吗</a>
+        <a href="#q-three-version"><span class="num">Q3</span>为何锁定 Three.js 0.180.0</a>
+        <a href="#q-verify-qa"><span class="num">Q4</span>如何做到拆分零退化</a>
+        <a href="#q-gh-pages"><span class="num">Q5</span>如何一键开启 GitHub Pages</a>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div>当前进度：8 个底层与表现系统已 Strict TS 化，剩余 11 个 JS 共 10,148 行</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="hero hero-single">
+        <div>
+          <div class="hero-badges">
+            <span class="badge ok">已迁移：8 个核心/表现系统</span>
+            <span class="badge hot">待决策：11 个剩余 JS (10,148 行)</span>
+            <span class="badge">工程 ROI 优先</span>
+          </div>
+          <h1>工程与演进决策 Q&amp;A：哪些该迁 TS，哪些留到阶段二重写？</h1>
+          <p>
+            大型重构最忌“为了完美主义把注定要被替换的代码逐行翻写一遍”。本报告针对项目当前处于<strong>阶段一（Saltline 保真拆分）向阶段二（Vein Breaker 肉鸽挖矿原创玩法）过渡</strong>的特殊节点，回答关键工程取舍问题。
+          </p>
+        </div>
+      </header>
+
+      <!-- Q1 -->
+      <section class="chapter" id="q-why-ts">
+        <div class="chapter-head">
+          <span class="chapter-num">Q1</span>
+          <h2>为什么坚持用 Strict TypeScript 替代纯 JavaScript？</h2>
+        </div>
+        <div class="qa-block">
+          <div class="qa-q">
+            <span class="qa-q-tag">价值</span>
+            <h3>3D 渲染管线参数极其密集，TypeScript 能把隐性运行期拼写灾难拦在编辑期</h3>
+          </div>
+          <p style="color:var(--text-muted);font-size:14.5px;margin:0 0 12px;">
+            本次已经完成了 <code>core / render / mats / ground / fx / backdrop / level / props</code> 的 Strict TS 重构，<code>tsc --noEmit</code> 直接在编译阶段抓住了两个肉眼极难发现的实 bug：
+          </p>
+          <ul style="color:var(--text-muted);font-size:14px;padding-left:20px;margin:0;">
+            <li><strong>参数签名错位实时捕获</strong>：在重写真实道具建造器 <code>Kn.decal(handle, w, xform, h)</code> 时，如果不写接口签名极易把 <code>xform</code> 和 <code>h</code> 填反；开启 <code>strict: true</code> 后编译器当场标红阻断。</li>
+            <li><strong>模块契约白纸黑字</strong>：通过 <code>src/core/types.ts</code> 定义 <code>GameContext</code>、<code>MaterialsModule</code>、<code>RenderModule</code>、<code>PropsModule</code>，后续新增挖矿系统时直接享受到完整 IDE 补全。</li>
+            <li><strong>可渐进并存</strong>：借助 <code>tsconfig.json</code> 的 <code>allowJs: true</code>，新写 `.ts` 模块能与尚未迁移的 `.js` 模块零障碍互相导入，完全不需要“停工全盘迁移”。</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Q2 -->
+      <section class="chapter" id="q-ts-migration">
+        <div class="chapter-head">
+          <span class="chapter-num">Q2</span>
+          <h2>是否建议现在把剩余 11 个 JS 模块也全部迁移到 TypeScript？</h2>
+        </div>
+        <div class="callout good">
+          <strong>直接建议：采取“分梯队迁移”，建议现在迁移第一梯队的 8 个玩法骨架模块（共 2,770 行），不建议现在全量翻写第二梯队的 3 个重资产大文件（共 7,378 行）。</strong><br /><br />
+          理由很简单：<code>main / physics / input / player / combat / game / ui</code> 是所有 FPS 游戏都会 100% 沿用的核心玩法骨架；而 <code>audio</code>、<code>weapon</code>、<code>enemies</code> 中的 7,378 行代码绝大多数在硬编码 Saltline 原版特制的步枪外型（PAC-9）、机器狗/无人机形态与雨港配乐，<strong>阶段二（Vein Breaker）本来就要用原创的电磁凿岩枪、矿洞虫群与深潜音效替换它们</strong>。
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>模块路径</th>
+                <th>当前行数</th>
+                <th>职责定位</th>
+                <th>阶段二复用率</th>
+                <th>迁移决策建议</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>src/combat/index.js</code></td>
+                <td>111 行</td>
+                <td>命中判定、弱点倍率与事件分发</td>
+                <td>~90%</td>
+                <td><span class="badge ok">梯队一 · 建议立即迁 TS</span></td>
+              </tr>
+              <tr>
+                <td><code>src/player/index.js</code></td>
+                <td>288 行</td>
+                <td>FPS 移动、土狼时间、跳跃、分离后坐力</td>
+                <td>~95%</td>
+                <td><span class="badge ok">梯队一 · 建议立即迁 TS</span></td>
+              </tr>
+              <tr>
+                <td><code>src/ui/menus.js</code></td>
+                <td>315 行</td>
+                <td>标题、暂停、设置持久化</td>
+                <td>~85%</td>
+                <td><span class="badge ok">梯队一 · 建议立即迁 TS</span></td>
+              </tr>
+              <tr>
+                <td><code>src/main.js</code></td>
+                <td>360 行</td>
+                <td>启动注入容器、主循环与 <code>?show=</code> 路由</td>
+                <td>100%</td>
+                <td><span class="badge ok">梯队一 · 建议立即迁 TS</span></td>
+              </tr>
+              <tr>
+                <td><code>src/ui/hud.js</code></td>
+                <td>374 行</td>
+                <td>罗盘、准星、状态提示 DOM 绑定</td>
+                <td>~75%</td>
+                <td><span class="badge ok">梯队一 · 建议立即迁 TS</span></td>
+              </tr>
+              <tr>
+                <td><code>src/input/index.js</code></td>
+                <td>396 行</td>
+                <td>Pointer Lock / 手柄 / 触屏三合一输入</td>
+                <td>100%</td>
+                <td><span class="badge ok">梯队一 · 建议立即迁 TS</span></td>
+              </tr>
+              <tr>
+                <td><code>src/physics/index.js</code></td>
+                <td>406 行</td>
+                <td>0.5m 空间哈希 AABB、动态增删碰撞与射线</td>
+                <td>100%</td>
+                <td><span class="badge ok">梯队一 · 建议立即迁 TS</span></td>
+              </tr>
+              <tr>
+                <td><code>src/game/index.js</code></td>
+                <td>520 行</td>
+                <td>全局状态机与通关/死亡流程管理</td>
+                <td>~70%</td>
+                <td><span class="badge ok">梯队一 · 建议立即迁 TS</span></td>
+              </tr>
+              <tr>
+                <td><code>src/enemies/index.js</code></td>
+                <td>1,840 行</td>
+                <td>骨骼构建器 <code>iu</code>、3-DOF IK + Gull/Hound</td>
+                <td>骨架通用，实体替换</td>
+                <td><span class="badge hot">梯队二 · 仅抽 `rig-core.ts`，实体待阶段二重写</span></td>
+              </tr>
+              <tr>
+                <td><code>src/weapon/index.js</code></td>
+                <td>2,304 行</td>
+                <td>CAD 拉伸工具 + PAC-9 步枪专有零件坐标</td>
+                <td>姿态/CAD 通用，枪模替换</td>
+                <td><span class="badge hot">梯队二 · 仅抽 `cad-core.ts` 与弹簧姿态，枪模待阶段二重写</span></td>
+              </tr>
+              <tr>
+                <td><code>src/audio/index.js</code></td>
+                <td>3,234 行</td>
+                <td>DSP 滤波器/混响器 + 50 多种固定音效配方</td>
+                <td>DSP/5总线通用，配方替换</td>
+                <td><span class="badge hot">梯队二 · 仅抽 `dsp-core.ts` 与混音图，阶段二新写挖矿音效</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Q3 -->
+      <section class="chapter" id="q-three-version">
+        <div class="chapter-head">
+          <span class="chapter-num">Q3</span>
+          <h2>为什么严格锁定 <code>three@0.180.0</code> 禁止升级主版本？</h2>
+        </div>
+        <div class="qa-block">
+          <div class="qa-q">
+            <span class="qa-q-tag">版本约束</span>
+            <h3>渲染器与材质系统依赖 r180 内部 ShaderChunk 字符串锚点注入</h3>
+          </div>
+          <p style="color:var(--text-muted);font-size:14.5px;margin:0;">
+            如 [shadow-patch.ts] 与 [surface-patch.ts] 所示，系统通过 <code>onBeforeCompile</code> 和替换 <code>THREE.ShaderChunk.shadowmap_pars_fragment</code> 里的特定 GLSL 语句（如 <code>"float getShadow("</code>、<code>#include &lt;roughnessmap_fragment&gt;</code>）来插入 PCSS 软阴影和雨水浸润效应。升级 Three.js 主版本常常伴随内置 Shader 命名与变量名重构，一旦锚点失配会引发大面积 WebGL 编译失败。
+          </p>
+        </div>
+      </section>
+
+      <!-- Q4 -->
+      <section class="chapter" id="q-verify-qa">
+        <div class="chapter-head">
+          <span class="chapter-num">Q4</span>
+          <h2>大规模拆分重构期间，靠什么保证 100% 不掉画质？</h2>
+        </div>
+        <div class="qa-block">
+          <div class="qa-q">
+            <span class="qa-q-tag">质量门禁</span>
+            <h3>固定种子像素级对比（Playwright + pngjs）抓出了人类肉眼看不到的 3 类隐性 Bug</h3>
+          </div>
+          <p style="color:var(--text-muted);font-size:14.5px;margin:0 0 12px;">
+            通过 <code>?seed=4207&amp;dt=0.016667&amp;noaudio=1</code> 锁死时间步长与随机序列，每次修改必跑完 13 组无头 Chrome 截图比对与实机操作冒烟测试。就在刚才这轮 TS 重构中，这套门禁连续抓出 3 类隐性瑕疵：
+          </p>
+          <ul style="color:var(--text-muted);font-size:14px;padding-left:20px;margin:0;">
+            <li><strong>十六进制转换手误</strong>：例如将十进制色值改写为可读 Hex 时 <code>paint_blue</code> 偏移了几个色阶，<code>show-mats</code> 立刻报出 <code>3.028%</code> 像素差异。</li>
+            <li><strong>数组解构顺序错位</strong>：<code>show-render</code> 展台循环参数 `[matName, x, z, w, h, d]` 顺序写错，被立抓 `12.128%` 差异。</li>
+            <li><strong>第 0 帧 <code>Math.random()</code> 多消耗 4 次</strong>：<code>post-pipeline.ts</code> 初始化全屏四边形传了 <code>undefined</code> 而非 <code>null</code>，导致 Three.js 默认多新建了一个带 UUID 的 <code>MeshBasicMaterial</code>，使 <code>show-fx</code> 火星位置偏移 <code>1.280%</code>！修回 <code>null</code> 后全套 13 组验证全部回归到 <code>0.000%~0.052%</code> 完美通过。</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Q5 -->
+      <section class="chapter" id="q-gh-pages">
+        <div class="chapter-head">
+          <span class="chapter-num">Q5</span>
+          <h2>如何将重构后的 <code>docs/</code> 直接用于 GitHub Pages 在线浏览？</h2>
+        </div>
+        <div class="callout">
+          <strong>当前仓库已经具备开箱即用的 GitHub Pages 静态发布结构：</strong><br />
+          1. 目录约定：<code>docs/index.html</code> 为门户首页，<code>docs/reports/*.html</code> 为 3 篇专题报告，共享 <code>docs/assets/{site.css,site.js,*.png}</code>。<br />
+          2. 静态兼容：已添加空文件 <code>docs/.nojekyll</code> 绕过 Jekyll 过滤，全部资源均采用相对路径、无 CDN 外链、无 ES Module 脚本，因此同时兼容 <strong>GitHub Pages HTTPS（包括子路径 <code>/vein-breaker/</code>）</strong>、<strong>Vite 开发服</strong>以及<strong>本地双击 <code>file://</code> 离线打开</strong>。<br />
+          3. 开启步骤：把仓库推送到 GitHub 后，进入仓库 <strong>Settings → Pages → Build and deployment</strong>，选择 <code>Deploy from a branch</code>，分支选 <code>main</code>、目录选 <code>/docs</code> 并保存，约 1 分钟即可在线浏览。
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="图片放大预览">
+    <div class="lightbox-inner">
+      <img id="lightbox-img" src="" alt="预览图片" />
+      <div class="lightbox-bar">
+        <span id="lightbox-cap"></span>
+        <button class="lightbox-close" id="lightbox-close" type="button">关闭 (ESC)</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/site.js"></script>
+</body>
+</html>

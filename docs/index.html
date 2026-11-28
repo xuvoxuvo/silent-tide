@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vein Breaker 技术架构与高完成度深度报告中心（GitHub Pages）</title>
+  <link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+  <header class="site-topbar">
+    <a class="topbar-brand" href="index.html">
+      <span class="dot"></span>
+      <span>Vein Breaker · 技术文档与架构报告</span>
+    </a>
+    <nav class="topbar-nav">
+      <a class="active" href="index.html">报告首页</a>
+      <a href="reports/rendering-polish.html">01 渲染与完成度</a>
+      <a href="reports/procedural-assets.html">02 零资产模型与声音</a>
+      <a href="reports/engineering-qa.html">03 工程与 TS 决策 Q&amp;A</a>
+    </nav>
+  </header>
+
+  <main class="hub-shell">
+    <section class="hero">
+      <div>
+        <div class="hero-badges">
+          <span class="badge ok">GitHub Pages Ready (/docs)</span>
+          <span class="badge ok">Zero CDN · Offline Support</span>
+          <span class="badge hot">Three.js r180 + TypeScript</span>
+        </div>
+        <h1>从 1.5MB 零外部资产到主机级质感：<br />全栈 WebGL2 引擎解剖报告</h1>
+        <p>
+          本静态站点沉淀了 Vein Breaker（阶段一 Saltline 内核保真拆分）的完整技术拆解。面向具备 <strong>OpenGL、Unity 或 Unreal 基础</strong> 的开发者，系统回答“画面如何做细腻”、“没看到 `.glb` / `.wav` / `.png` 资产时模型与声音如何生成”，以及“后续 TypeScript 迁移怎么拆最划算”。
+        </p>
+        <div class="hero-metrics">
+          <div class="metric">
+            <div class="val">3 篇深度报告</div>
+            <div class="lbl">渲染 · 资产 · 工程决策</div>
+          </div>
+          <div class="metric">
+            <div class="val">11 张实机图</div>
+            <div class="lbl">固定种子 0.000% 回归基准</div>
+          </div>
+          <div class="metric">
+            <div class="val">纯前端交互</div>
+            <div class="lbl">管线剖析 + 在线 DSP 试听</div>
+          </div>
+        </div>
+      </div>
+      <figure class="hero-shot" data-zoom-src="assets/02-apron.png" data-zoom-cap="实机渲染主堆场视角 02-apron.png：无外部贴图与模型文件，仅靠代码构建湿沥青反射、波纹钢箱与 PCSS 软阴影">
+        <img src="assets/02-apron.png" alt="雨夜码头堆场实机渲染" />
+        <figcaption>实机基准帧 02-apron.png（点击任意截图可全屏放大）</figcaption>
+      </figure>
+    </section>
+
+    <section class="chapter">
+      <div class="chapter-head">
+        <span class="chapter-num">INDEX</span>
+        <h2>选择专题报告</h2>
+      </div>
+      <div class="portal-grid">
+        <a class="portal-card" href="reports/rendering-polish.html">
+          <img class="portal-thumb" src="assets/show-render.png" alt="渲染管线展台" />
+          <div class="portal-body">
+            <div class="portal-kicker">Report 01 · Rendering &amp; Polish</div>
+            <h3>渲染管线与高完成度 8 大秘诀</h3>
+            <p>OpenGL / Unity / UE 概念对照表、交互式 11-Pass HDR 管线图解、水洼反射 / GPU PBR / PCSS 软阴影深度拆解与 10 张基准图鉴。</p>
+            <span class="portal-cta">进入报告 01 →</span>
+          </div>
+        </a>
+
+        <a class="portal-card" href="reports/procedural-assets.html">
+          <img class="portal-thumb" src="assets/show-weapon.png" alt="程序化武器展台" />
+          <div class="portal-body">
+            <div class="portal-kicker">Report 02 · Zero-Asset Generation</div>
+            <h3>零资产揭秘：模型、骨骼与声音怎么生成的？</h3>
+            <p>逐层拆解 CAD 式 53k 面枪械生成、零外部骨骼的程序化蒙皮与 3-DOF 逆向运动学、GPU MRT 烘焙贴图、44.1kHz JS 声波合成引擎，附带实时可试听的纯 JS DSP 合成台。</p>
+            <span class="portal-cta">进入报告 02 →</span>
+          </div>
+        </a>
+
+        <a class="portal-card" href="reports/engineering-qa.html">
+          <img class="portal-thumb" src="assets/show-mats.png" alt="材质系统与工程对比" />
+          <div class="portal-body">
+            <div class="portal-kicker">Report 03 · Architecture &amp; TS Q&amp;A</div>
+            <h3>工程 Q&amp;A：剩余 JS 是否全量迁 TS？</h3>
+            <p>逐文件量化评估剩余 11 个 JS 模块（约 10,348 行）的分梯队迁移建议、Three.js r180 锁定原因、Playwright 像素门禁实战复盘与 GitHub Pages 部署指南。</p>
+            <span class="portal-cta">进入报告 03 →</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <section class="chapter">
+      <div class="chapter-head">
+        <span class="chapter-num">Q&amp;A</span>
+        <h2>核心问题速查直达</h2>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>❓ 问：剩余 11 个 JS 模块建议现在全部迁移到 TS 吗？</h3>
+          <p><strong>建议“分层迁移，不盲目一刀切”：</strong>玩法骨架层 8 个文件（共 2,770 行：<code>main/physics/input/player/combat/game/ui</code>）与阶段二强复用，<strong>建议现在直接迁 TS</strong>；重内容资产层 3 个大文件（<code>audio/weapon/enemies</code> 共 7,378 行）建议只抽取通用内核为 TS，Saltline 原有具体枪模与敌人待阶段二重写时再替换。</p>
+          <p><a href="reports/engineering-qa.html#q-ts-migration">查看逐文件评估表 →</a></p>
+        </div>
+        <div class="card">
+          <h3>❓ 问：仓库里没有 .glb 模型与 .wav 声音，它们从哪来？</h3>
+          <p>全部来自<strong>程序化几何算子 + GPU 着色器烘焙 + 离线 PCM 音频合成</strong>：道具/建筑靠倒角盒与波纹放样，枪械靠 2D Shape 挖孔拉伸与车削，敌人靠运行期构建 <code>Skeleton/IK</code>，声音靠 44.1kHz 时分片 DSP 滤波 + 模态共振器。</p>
+          <p><a href="reports/procedural-assets.html#sec-audio">试听纯代码合成声音与查看原理 →</a></p>
+        </div>
+        <div class="card">
+          <h3>❓ 问：为什么它画面能远超普通 WebGL Demo？</h3>
+          <p>高完成度不靠贴图数量，而靠“湿润感统一响应 + 天光/室内探针 PMREM + 倒角边缘高光 + PCSS 软阴影 + 9-Pass 电影后处理”。</p>
+          <p><a href="reports/rendering-polish.html#sec-secrets">查看 8 大质感秘诀 →</a></p>
+        </div>
+        <div class="card">
+          <h3>❓ 问：如何直接发布为 GitHub Pages 在线文档？</h3>
+          <p>本 <code>docs/</code> 目录已内置 <code>.nojekyll</code>、相对路径资源（<code>assets/site.css</code>、<code>assets/site.js</code>、11 张截图）与根目录 <code>docs/index.html</code>，在 GitHub 仓库 <strong>Settings → Pages</strong> 中选择 <code>main</code> 分支的 <code>/docs</code> 目录即可一键上线。</p>
+          <p><a href="reports/engineering-qa.html#q-gh-pages">查看部署说明 →</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter">
+      <div class="chapter-head">
+        <span class="chapter-num">DOCS</span>
+        <h2>其它工程 Markdown 文档索引</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>文档路径</th>
+              <th>定位与用途</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>docs/architecture.md</code></td>
+              <td>全局 <code>ctx</code> 依赖注入、<code>update()</code> 主循环时序与“改造速查地图”</td>
+            </tr>
+            <tr>
+              <td><code>docs/web-migration-plan.md</code></td>
+              <td>Saltline 21 模块拆解映射与阶段一 → 阶段二总体迁移计划书</td>
+            </tr>
+            <tr>
+              <td><code>docs/design/00-vision.md</code> &amp; <code>01-character.md</code></td>
+              <td>Vein Breaker 核心设计愿景（取矿即战斗 / 氧气决定故事 / 矿洞是叙述者）</td>
+            </tr>
+            <tr>
+              <td><code>docs/research/saltline-teardown.md</code></td>
+              <td>参考内核的常数参数、渲染顺序与音频总线笔记</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="图片放大预览">
+    <div class="lightbox-inner">
+      <img id="lightbox-img" src="" alt="预览图片" />
+      <div class="lightbox-bar">
+        <span id="lightbox-cap"></span>
+        <button class="lightbox-close" id="lightbox-close" type="button">关闭 (ESC)</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 · 零外部资产揭秘：模型、骨骼与声音如何纯代码生成 — Vein Breaker</title>
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body>
+  <header class="site-topbar">
+    <a class="topbar-brand" href="../index.html">
+      <span class="dot"></span>
+      <span>Vein Breaker · 技术文档与架构报告</span>
+    </a>
+    <nav class="topbar-nav">
+      <a href="../index.html">报告首页</a>
+      <a href="rendering-polish.html">01 渲染与完成度</a>
+      <a class="active" href="procedural-assets.html">02 零资产模型与声音</a>
+      <a href="engineering-qa.html">03 工程与 TS 决策 Q&amp;A</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-kicker">Report 02 · Zero-Asset Pipeline</div>
+        <div class="brand-title">模型 · 骨骼 · 贴图 · 声音</div>
+        <div class="brand-sub">无 .glb / .wav / .png 的纯代码生成体系</div>
+      </div>
+
+      <nav class="toc">
+        <div class="nav-group-label">本篇目录</div>
+        <a href="#sec-overview"><span class="num">01</span>核心对比：算力换资产文件</a>
+        <a href="#sec-props"><span class="num">02</span>场景与 36 类道具建模</a>
+        <a href="#sec-weapon"><span class="num">03</span>CAD 式 53k 面枪械与手臂</a>
+        <a href="#sec-enemies"><span class="num">04</span>程序化骨骼绑定与 3-DOF IK</a>
+        <a href="#sec-mats"><span class="num">05</span>GPU MRT 烘焙贴图与贴花</a>
+        <a href="#sec-audio"><span class="num">06</span>44.1kHz JS 声波合成与试听</a>
+        <a href="#sec-tradeoff"><span class="num">07</span>阶段二改造选型建议</a>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div>对照引擎概念：Houdini / Blender GeoNodes · Unity Procedural Mesh · Wwise DSP</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="hero">
+        <div>
+          <div class="hero-badges">
+            <span class="badge ok">0 个外部 .glb / .fbx</span>
+            <span class="badge ok">0 个外部 .wav / .ogg</span>
+            <span class="badge hot">0 张静态 .png 贴图</span>
+          </div>
+          <h1>没有模型和声音资产文件，它们是怎么凭空生成出来的？</h1>
+          <p>
+            打开工程目录你会发现：没有 <code>assets/models/</code>，没有 <code>sounds/</code>，也没有成堆 PBR 贴图。整个港口、集装箱、叉车、53,000 面高精度步枪、带四足逆向运动学（IK）的机器狗、连同全部枪声与交响环境配乐，都是在页面加载或编译阶段用<strong>几何算子 + Shader + 时域数字信号处理（DSP）</strong>实时合成的。
+          </p>
+          <div class="hero-metrics">
+            <div class="metric">
+              <div class="val">53,222 三角面</div>
+              <div class="lbl">单把程序化 PAC-9 步枪精模</div>
+            </div>
+            <div class="metric">
+              <div class="val">44.1 kHz PCM</div>
+              <div class="lbl">时分片 (≤6ms) 内存合成音频</div>
+            </div>
+            <div class="metric">
+              <div class="val">50+ 种音效</div>
+              <div class="lbl">含双卷积混响 IR 与 5 轨动态音乐</div>
+            </div>
+          </div>
+        </div>
+        <figure class="hero-shot" data-zoom-src="../assets/show-weapon.png" data-zoom-cap="实机截图 show-weapon.png：完全由 Extrude / Lathe / 倒角盒参数化生成的高精度 PAC-9 步枪与战术手套">
+          <img src="../assets/show-weapon.png" alt="程序化高精度步枪展台" />
+          <figcaption>show-weapon.png：53,222 三角面零外部模型文件步枪（点击放大）</figcaption>
+        </figure>
+      </header>
+
+      <!-- 01 Overview -->
+      <section class="chapter" id="sec-overview">
+        <div class="chapter-head">
+          <span class="chapter-num">01</span>
+          <h2>总览对比：传统资产流 vs 本项目“纯数学生成流”</h2>
+        </div>
+        <p class="lead">
+          在 Unity / Unreal 的常规开发中，美术制作文件占了 95% 包体与主要等待时间；而本架构将一切资产替换为“紧凑配方 + 启动时一次性烘焙（Baking）”，运行时再交给 GPU 渲染与 WebAudio 混音。
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>资产类型</th>
+                <th>传统 Unity / UE 工作流</th>
+                <th>本项目纯代码生成方案</th>
+                <th>生成时机与核心源码模块</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>建筑与 36 类道具</strong></td>
+                <td>Blender 建高/低模 → 烘法线 → 导出 <code>.glb/.fbx</code></td>
+                <td>倒角盒 <code>p3</code>/<code>Ge</code> + 波纹板放样 <code>la</code> + 顶色 AO 烘焙 <code>Kn</code> + 静态合批</td>
+                <td>关卡加载期 CPU 构建 · <code>src/props/*.ts</code>、<code>src/level/*.ts</code></td>
+              </tr>
+              <tr>
+                <td><strong>第一人称枪械/手臂</strong></td>
+                <td>枪械师硬表面雕刻 + 蒙皮手套 + Keyframe 动画</td>
+                <td><code>THREE.Shape</code> 挖孔倒角拉伸 <code>__</code> + 车削枪管 <code>Cn</code> + 弹簧动力学三姿态</td>
+                <td>模块初始化期一次合成 · <code>src/weapon/index.js</code></td>
+              </tr>
+              <tr>
+                <td><strong>敌人骨骼与步态</strong></td>
+                <td>Maya 绑定骨骼 + 导出 Walk/Run/Hit 动画片段</td>
+                <td>运行期构造父子骨骼 <code>iu</code> 写入 <code>skinIndex/Weight</code> + 3-DOF 解析 IK <code>q_</code></td>
+                <td>单位实例化 + 每帧解析步态 · <code>src/enemies/index.js</code></td>
+              </tr>
+              <tr>
+                <td><strong>PBR 材质与贴花</strong></td>
+                <td>Substance Designer 导出 2K Albedo/Normal/ORM PNG</td>
+                <td>WebGL2 MRT 离屏烘焙 Height → Sobel 推导 Normal + Canvas2D 标签牌</td>
+                <td>启动期 GPU 一次烘焙 · <code>src/mats/*.ts</code></td>
+              </tr>
+              <tr>
+                <td><strong>枪声/环境音/配乐</strong></td>
+                <td>录音棚采样/买音效库 → 压缩成 <code>.ogg/.mp3</code></td>
+                <td>44.1kHz 时分片噪声过滤 + 模态共振器 <code>dn</code> + 双混响 IR + WebAudio 5 总线</td>
+                <td>启动空闲帧后台生成器 (≤6ms/帧) · <code>src/audio/index.js</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 02 Props -->
+      <section class="chapter" id="sec-props">
+        <div class="chapter-head">
+          <span class="chapter-num">02</span>
+          <h2>场景与 36 类工业道具：倒角、放样与顶点 AO 烘焙</h2>
+        </div>
+        <p class="lead">
+          为什么纯代码拼出来的集装箱、叉车、沙袋和柴油发电机看起来不像“低模方块”？秘密全在下面 4 个几何工匠算子里：
+        </p>
+        <div class="secret-panel">
+          <figure class="secret-shot" data-zoom-src="../assets/show-props.png" data-zoom-cap="实机截图 show-props.png：36 类港口工业道具全部由代码几何算子生成">
+            <img src="../assets/show-props.png" alt="36类程序化道具展台" />
+            <figcaption>show-props.png：全部 36 类道具同框（点击放大查看棱角高光与底部溅泥）</figcaption>
+          </figure>
+          <div class="secret-body">
+            <div class="tag-row"><span class="tag"><strong>源码：</strong>src/props/{builder-core,sculpt-core,structures,cargo,equipment}.ts</span></div>
+            <h3>让代码模型拥有雕塑感的 4 个技巧</h3>
+            <ul>
+              <li><strong>倒角盒（<code>p3</code> / <code>Ge</code> / <code>eo</code>）</strong>：任何结构件哪怕只有 6~12mm 倒角斜边，灯光扫过时边缘都会出现连续金属高光带，立刻摆脱“Sharp Box”的廉价感。</li>
+              <li><strong>波纹板放样（<code>Uc</code> + <code>la</code>）</strong>：先算好集装箱侧壁梯形波纹截面曲线，再用参数化放样沿长宽方向扫描成整片铁皮并自动校验绕序（<code>fixWinding</code>）。</li>
+              <li><strong>网格顶点级“脏旧 + AO”自动烘焙（<code>Kn.finish()</code>）</strong>：合并几何体时遍历顶点，利用 3D 噪声（<code>gn</code>）+ 法线朝向（<code>norm.y</code> 模拟天光遮蔽）+ 离地高度 <code>y &lt; 0.2m</code> 压暗偏棕（模拟地面溅泥）。完全零 Runtime Shader 开销！</li>
+              <li><strong>建模尺寸 = 碰撞体尺寸</strong>：<code>PROP_SIZES</code> 表在生成可见几何的同时直接产生物理 <code>colliders</code>，绝不会出现“看着能走其实撞空气墙”。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 Weapon -->
+      <section class="chapter" id="sec-weapon">
+        <div class="chapter-head">
+          <span class="chapter-num">03</span>
+          <h2>CAD 式 53k 面枪械与手套手臂：代码里的“数控机床”</h2>
+        </div>
+        <p class="lead">
+          在 <code>src/weapon/index.js</code> 中，步枪 PAC-9 Longshore 的建模方式非常接近工业 CAD（先画 2D 工程草图 + 挖孔 + 带斜边拉伸），再拼装上车削圆柱与软体手臂：
+        </p>
+        <div class="grid-2">
+          <div class="card">
+            <h3>1. 2D 工程草图拉伸 + 挖孔斜边（<code>__</code> / <code>xr</code> / <code>qo</code>）</h3>
+            <p>用 <code>THREE.Shape</code> 描出机匣、护木与战术导轨外轮廓，再用 <code>Shape.holes</code> 抠出 M-LOK 散热槽与抛壳窗，最后调用 <code>THREE.ExtrudeGeometry</code> 设置精确倒角（<code>bevelThickness</code>）挤出立体铝件；并由 <code>M_()</code> 清洗侧面法线避免黑边。</p>
+            <p><strong>边缘露白磨损（<code>sm()</code>）</strong>：沿顶点空间哈希在棱角法线处随机拔高颜色权重，模拟真枪高频摩擦处的漆面掉漆见金属亮边。</p>
+          </div>
+          <div class="card">
+            <h3>2. 旋转车削与环状肌肉放样（<code>Cn</code> &amp; <code>yl</code>）</h3>
+            <p>枪管消焰器、7.62/5.56mm 黄铜子弹弹壳（<code>round</code>）与瞄准镜镜筒用 2D 轮廓绕轴旋转车削而成（<code>Cn</code>），单颗弹匣内的裸露黄铜弹头清晰可见。</p>
+            <p><strong>第一人称战术手套手臂（<code>yl</code>）</strong>：使用截面轮廓环（<code>ring</code>）沿手臂骨架推进放样出袖口皱褶与手指保护垫，再通过程序化弹簧（非骨骼动画剪辑）驱动换弹拉栓与射击震颤。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04 Enemies -->
+      <section class="chapter" id="sec-enemies">
+        <div class="chapter-head">
+          <span class="chapter-num">04</span>
+          <h2>零骨骼文件的蒙皮（SkinnedMesh）与 3-DOF 逆向运动学</h2>
+        </div>
+        <p class="lead">
+          你甚至不需要打开 Blender 绑定骨架——<code>src/enemies/index.js</code> 直接在内存里手搓骨骼树并写出数学解析 IK！
+        </p>
+        <div class="secret-panel">
+          <figure class="secret-shot" data-zoom-src="../assets/show-enemies.png" data-zoom-cap="实机截图 show-enemies.png：Gull 无人机与 Hound 四足机器狗，使用 iu 骨骼构建器与解析 3-DOF IK 实时驱动">
+            <img src="../assets/show-enemies.png" alt="程序化骨骼敌人展台" />
+            <figcaption>show-enemies.png：零外部模型的骨架绑定单位（点击放大）</figcaption>
+          </figure>
+          <div class="secret-body">
+            <div class="tag-row"><span class="tag"><strong>源码：</strong>src/enemies/index.js (`iu`, `pm`, `q_`)</span></div>
+            <h3>代码如何“绑定骨架”并让机器狗踩实地面？</h3>
+            <ul>
+              <li><strong>轻量级骨骼构建器 <code>iu</code></strong>：声明骨骼节点 <code>.bone(name, parent, x, y, z)</code> 并累加世界坐标；随后把各个部位几何体 <code>.add(slot, boneName, geo, tint)</code> 挂到对应骨骼上，系统自动为每个顶点填充 <code>skinIndex</code> 与 <code>skinWeight = 1</code>（以及法线明暗顶点色）。</li>
+              <li><strong>装配 <code>THREE.SkinnedMesh</code>（<code>pm()</code>）</strong>：一次性 merge 全部槽位几何体，创建 <code>THREE.Bone</code> 层级树与 <code>THREE.Skeleton</code> 并调用 <code>mesh.bind(skeleton)</code>。换言之，整个四足机械体仅凭少数 <code>SkinnedMesh</code> DrawCall 就能完成全身联动！</li>
+              <li><strong>解析 3-DOF 腿部逆向运动学（<code>q_()</code>）</strong>：对四足 Hound 给定目标落足点与大腿长度 <code>r</code>、小腿长度 <code>a</code>，利用余弦定理在每帧直接算出外展角 <code>abd</code>、髋关节角 <code>hip</code>、膝关节角 <code>knee</code>，实现稳健且极低算力的地形贴合步态。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05 Materials -->
+      <section class="chapter" id="sec-mats">
+        <div class="chapter-head">
+          <span class="chapter-num">05</span>
+          <h2>零 PNG 贴图的 GPU 离屏烘焙与 Canvas 动态贴花</h2>
+        </div>
+        <p class="lead">
+          在 <code>src/mats/</code> 中，29 套高精度 PBR 纹理并不是用 JavaScript 像素循环慢慢画的——而是<strong>让 WebGL2 片段着色器在 2 个 Framebuffer 里并行算完的</strong>。
+        </p>
+        <div class="grid-2">
+          <div class="card">
+            <h3>启动期 MRT 烘焙 + Sobel 高度转法线</h3>
+            <p>使用 <code>WebGLRenderTarget</code> 开启多渲染目标（MRT）：一个 Pass 同时输出 <code>o0 (Albedo)</code>、<code>o1 (AO / Roughness / Metalness)</code> 与 <code>o2 (Height)</code>，然后立刻调用 <code>NORMAL_FROM_HEIGHT_SHADER</code> 对高度图做差分求偏导得到精细法线贴图。</p>
+          </div>
+          <div class="card">
+            <h3>Canvas2D 工业标牌与粒子图集</h3>
+            <p>所有集装箱序列号（<code>SLTU 482915 7</code>）、危险品图标、以及 <code>src/fx/textures.ts</code> 里的烟雾/火花/水花图集（Atlas），均在初始化用 <code>Canvas2D</code> 绘制一次并缓存复用，既清晰锐利又无需维护外部图库。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 06 Audio & Interactive Synth -->
+      <section class="chapter" id="sec-audio">
+        <div class="chapter-head">
+          <span class="chapter-num">06</span>
+          <h2>零 WAV/MP3 的纯 JS DSP 声波合成器（附实时试听）</h2>
+        </div>
+        <p class="lead">
+          最让人震撼的是 <code>src/audio/index.js</code>（3,234 行）：它没有 <code>OfflineAudioContext</code> 外部录音，而是<strong>从零手写了完整数字信号处理（DSP）工具链</strong>，在内存中用公式把所有声波算进 44.1kHz <code>Float32Array</code>，再喂给 WebAudio 5 总线混音图。
+        </p>
+
+        <div class="grid-3">
+          <div class="card">
+            <h3>1. 枪声是怎么“算”出来的？（<code>KR</code>）</h3>
+            <p>不是简单“嘀——”正弦波！它将 <strong>4 层瞬态噪声</strong>（高通脆响 + 带通火药爆震）+ <strong>低频指数扫频胸腔重击</strong>（160Hz→45Hz）+ <strong>金属枪机多模态正弦共振器</strong>（2150Hz/3420Hz/5230Hz 等衰减敲击）混缩，再用 <code>Wo(..., 1.5)</code> 做 <code>tanh</code> 饱和推向厚实枪响。</p>
+          </div>
+          <div class="card">
+            <h3>2. 生成器分片合成（不卡主线程）</h3>
+            <p>像远雷、海浪和 5 轨背景音乐耗时较长，源码使用 JS 生成器 <code>function*</code> + <code>yield</code> 调度，每帧预算严格限定在 <strong>≤ 6ms</strong>（<code>performance.now() - t0 &gt; 6</code> 就暂挂等下一个 12ms），确保进入标题画面丝滑不卡顿。</p>
+          </div>
+          <div class="card">
+            <h3>3. 5 总线混音 + 双卷积混响 IR</h3>
+            <p>连室外码头空间反射（<code>ir_outdoor</code>）与铁皮棚屋窄腔混响（<code>ir_shed</code>）也是用滤波随机脉冲算出来的，挂载到两台 <code>ConvolverNode</code>，最终汇入 <code>-10 dB</code> 动态压缩器 + <code>2x</code> 过采样软削波限幅器。</p>
+          </div>
+        </div>
+
+        <div class="dsp-widget" id="dsp-demo">
+          <div class="tag-row">
+            <span class="tag"><strong>实时 DSP 实验室：</strong>以下按钮全部现场使用与 <code>src/audio/index.js</code> 同源的白噪 + 二阶 IIR 滤波器 + 模态共振公式生成 PCM 并绘制真实波形</span>
+          </div>
+          <div class="dsp-controls">
+            <button class="dsp-btn active" type="button" data-synth="rifle">▶ 合成并试听：步枪击发 (噪声+扫频+枪机金属共振)</button>
+            <button class="dsp-btn" type="button" data-synth="shell">▶ 合成并试听：黄铜弹壳落地弹跳 (多模态敲击)</button>
+            <button class="dsp-btn" type="button" data-synth="rain">▶ 合成并试听：雨夜白噪带通滤波 (室外雨声)</button>
+            <button class="dsp-btn" type="button" data-synth="relay">▶ 合成并试听：过载矿脉/中继切爆脉冲</button>
+          </div>
+          <div class="wave-wrap">
+            <canvas id="dsp-canvas" width="960" height="150"></canvas>
+          </div>
+          <div class="dsp-meta">
+            <span id="dsp-desc">点击上方任意按钮：浏览器将现场算出 44.1kHz Float32Array PCM 数据，显示真实波形并播放。</span>
+            <code id="dsp-stats">44.1 kHz · 零外部音频文件</code>
+          </div>
+        </div>
+      </section>
+
+      <!-- 07 Tradeoffs -->
+      <section class="chapter" id="sec-tradeoff">
+        <div class="chapter-head">
+          <span class="chapter-num">07</span>
+          <h2>优缺点复盘：Vein Breaker 阶段二该延续还是混用外部资产？</h2>
+        </div>
+        <div class="callout warn">
+          <strong>工程务实结论：不要教条追求“100% 零资产”，应该采用“工业/结构/特效/音效程序化 + 复杂生物或主角道具可按需混用精简 .glb”的策略。</strong><br /><br />
+          • <strong>最值得延续纯代码生成的</strong>：矿洞岩石块与损伤状态、支撑工字钢/导轨/矿灯/电梯结构、29 组材质 PBR 烘焙与 <code>onBeforeCompile</code> 表面泥水补丁、颗粒碎石池、凿岩电钻/爆炸/环境音效 DSP（极低包体 + 可随机变体 + 与物理盒 100% 对齐）。<br />
+          • <strong>值得谨慎权衡的</strong>：如果要做外形非常复杂的非线性生物 Boss 或精细多段动画角色，用纯 JS 堆 2,000 行坐标点维护成本很高，届时引入少量 Draco 压缩的低多边形 <code>.glb</code> 反而更高效。
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="图片放大预览">
+    <div class="lightbox-inner">
+      <img id="lightbox-img" src="" alt="预览图片" />
+      <div class="lightbox-bar">
+        <span id="lightbox-cap"></span>
+        <button class="lightbox-close" id="lightbox-close" type="button">关闭 (ESC)</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/site.js"></script>
+  <script src="procedural-assets.js"></script>
+</body>
+</html>

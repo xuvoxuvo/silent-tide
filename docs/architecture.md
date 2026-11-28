@@ -3,7 +3,7 @@
 > 本文面向学习与后续阶段二改造，对照当前 `src/` 下的实际模块化代码编写。
 > 核心引擎锁定 `three@0.180.0`，构建工具为 `Vite` + `TypeScript`（核心渲染与生成子系统已重构为 strict `.ts` 模块）。
 >
-> **交互式图解版本（推荐）**：用浏览器直接打开 [docs/html/index.html](html/index.html)（无需网络与本地服务器，支持 `file://` 离线查看），提供面向 OpenGL / Unity / Unreal 开发者的概念对照、交互式 11-Pass 渲染管线拆解与 8 大高完成度细节秘诀。
+> **交互式图解与 GitHub Pages 站点（推荐）**：打开 [docs/index.html](index.html)（支持 GitHub Pages `/docs` 发布及 `file://` 离线查看），下设三篇深度报告：[01 渲染与高完成度秘诀](reports/rendering-polish.html)、[02 零外部资产模型与声音揭秘](reports/procedural-assets.html)、[03 工程与 TS 迁移决策 Q&A](reports/engineering-qa.html)。
 >
 > 常用工程检查：`npm run typecheck`（`tsc --noEmit` 严格类型检查）→ `npm run build` → `npm run verify`（Playwright 13 组视觉像素回归门禁）。
 
