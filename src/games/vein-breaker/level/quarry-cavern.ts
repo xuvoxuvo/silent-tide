@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { bevelBox, makeMesh, mergeStaticGroup } from '../../../engine/core/geometry.js';
 import type { GameContext, LevelModule, ObjectiveSpec, ShowcaseResult } from '../../../engine/core/types.js';
+import { getVbDict } from '../config/i18n.js';
 import { createVeinField, type VeinFieldController } from '../mining/vein-field.js';
 
 export interface QuarryCavernLevel extends LevelModule {
@@ -270,10 +271,11 @@ export function createQuarryCavern(ctx: GameContext): QuarryCavernLevel {
   beaconOrb.position.set(beaconPos.x, 3.35, beaconPos.z);
   root.add(beaconOrb);
 
+  const dGame = getVbDict(ctx.i18n.locale).game;
   const objectives: ObjectiveSpec[] = [
-    { id: 'pod', label: 'Supply Pod [E]', pos: supplyPodPos.clone().setY(1.4) },
-    { id: 'cavern', label: 'Breach Seam', pos: new THREE.Vector3(6.5, 1.8, 0) },
-    { id: 'beacon', label: 'Drill Beacon [E]', pos: beaconPos.clone().setY(2.2) },
+    { id: 'pod', label: dGame.podObjectiveLabel, pos: supplyPodPos.clone().setY(1.4) },
+    { id: 'cavern', label: dGame.seamObjectiveLabel, pos: new THREE.Vector3(6.5, 1.8, 0) },
+    { id: 'beacon', label: dGame.beaconObjectiveLabel, pos: beaconPos.clone().setY(2.2) },
   ];
 
   return {

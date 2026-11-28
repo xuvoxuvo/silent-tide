@@ -4,6 +4,8 @@
  */
 
 import type * as THREE from 'three';
+import type { I18nService, LangSetting, LocaleId } from './i18n.js';
+export type { I18nService, LangSetting, LocaleId };
 
 export type QualityName = 'test' | 'low' | 'medium' | 'high' | 'ultra';
 
@@ -623,6 +625,7 @@ export interface UserSettings {
   invertY: boolean;
   volume: number;
   fov: number;
+  lang?: LangSetting;
 }
 
 export interface MenuCallbacks {
@@ -694,7 +697,7 @@ export interface MenuContentConfig {
   qualityChoices: ReadonlyArray<Exclude<UserSettings['quality'], 'auto'>>;
   keyboardLegendHtml?: string;
   touchLegendHtml?: string;
-  buildMenuMarkup: () => string;
+  buildMenuMarkup: (locale: LocaleId) => string;
 }
 
 export interface AudioCatalogBundle {
@@ -728,6 +731,7 @@ export interface GameModuleFactories {
 export interface GameDefinition {
   id: string;
   name: string;
+  localizedNames?: Partial<Record<LocaleId, string>>;
   defaultSurface?: string;
   wetnessControl?: { outdoor?: number; indoor?: number };
   bootSteps?: {
@@ -739,6 +743,7 @@ export interface GameDefinition {
     enemies?: string;
     ready?: string;
   };
+  bootStepsByLocale?: Partial<Record<LocaleId, GameDefinition['bootSteps']>>;
   showcases: Record<string, ShowcaseRegistryEntry>;
   modules: GameModuleFactories;
 }
@@ -746,6 +751,7 @@ export interface GameDefinition {
 export interface GameContext {
   THREE: typeof THREE;
   params: Record<string, string>;
+  i18n: I18nService;
   events: EventBus;
   rng: Rng;
   time: { t: number; dt: number; frame: number; real: number };

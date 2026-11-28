@@ -100,7 +100,7 @@ async function runVbSmoke(browser, baseUrl) {
   await page.goto(`${baseUrl}/?seed=4207&q=test`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => window.__ready === true && document.querySelector('#boot')?.hidden === true, null, { timeout: 60000 });
 
-  await page.getByRole('button', { name: /deploy/i }).click();
+  await page.locator('[data-act="deploy"]').click();
   await page.waitForFunction(() => window.__vbState?.().state === 'playing', null, { timeout: 15000 });
 
   // Aim straight toward outdoor crystal/rock outcrop & fire weapon 0 -> switch 1 (Seismic Cannon) -> fire -> switch 2 (Plasma Cutter)
@@ -168,6 +168,88 @@ async function runVbSmoke(browser, baseUrl) {
   return ok;
 }
 
+async function runI18nChecks(browser, baseUrl) {
+  const fontRoute = (route) => {
+    const u = route.request().url();
+    if (u.startsWith('https://fonts.googleapis.com') || u.startsWith('https://fonts.gstatic.com')) {
+      return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
+    }
+    return route.continue();
+  };
+
+  // Case A: zh-CN browser locale auto-detects Chinese title & HUD
+  const ctxZh = await browser.newContext({ viewport: { width: 960, height: 540 }, locale: 'zh-CN', deviceScaleFactor: 1 });
+  const pZh = await ctxZh.newPage();
+  const errsZh = [];
+  await pZh.route('**/*', fontRoute);
+  pZh.on('pageerror', (e) => errsZh.push(e.message));
+  await pZh.goto(`${baseUrl}/?seed=4207&q=test&noaudio=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await pZh.waitForFunction(() => window.__ready === true && document.querySelector('#boot')?.hidden === true, null, { timeout: 60000 });
+  const zhTitle = await pZh.evaluate(() => ({
+    lang: document.documentElement.lang,
+    deploy: document.querySelector('[data-act="deploy"]')?.textContent?.trim() || '',
+    errors: window.__errors || [],
+  }));
+  await pZh.screenshot({ path: path.join(OUT_DIR, 'vb-06-zh-ui.png') });
+  await pZh.locator('[data-act="deploy"]').click();
+  await pZh.waitForFunction(() => window.__vbState?.().state === 'playing', null, { timeout: 15000 });
+  const zhHud = await pZh.evaluate(() => ({
+    threatLbl: document.querySelector('#vb-threat-lbl')?.textContent?.trim() || '',
+    locale: window.__vbState?.().locale,
+    errors: window.__errors || [],
+  }));
+
+  // Case C2: ?lang=en overrides zh-CN browser locale
+  await pZh.goto(`${baseUrl}/?seed=4207&q=test&noaudio=1&lang=en`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await pZh.waitForFunction(() => window.__ready === true && document.querySelector('#boot')?.hidden === true, null, { timeout: 60000 });
+  const zhOverrideEn = await pZh.evaluate(() => ({
+    lang: document.documentElement.lang,
+    deploy: document.querySelector('[data-act="deploy"]')?.textContent?.trim() || '',
+  }));
+  await ctxZh.close();
+
+  // Case B & C1: en-US browser locale auto-detects English + live switch to zh-CN without reload
+  const ctxEn = await browser.newContext({ viewport: { width: 960, height: 540 }, locale: 'en-US', deviceScaleFactor: 1 });
+  const pEn = await ctxEn.newPage();
+  const errsEn = [];
+  await pEn.route('**/*', fontRoute);
+  pEn.on('pageerror', (e) => errsEn.push(e.message));
+  await pEn.goto(`${baseUrl}/?seed=4207&q=test&noaudio=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await pEn.waitForFunction(() => window.__ready === true && document.querySelector('#boot')?.hidden === true, null, { timeout: 60000 });
+  const enTitle = await pEn.evaluate(() => ({
+    lang: document.documentElement.lang,
+    deploy: document.querySelector('[data-act="deploy"]')?.textContent?.trim() || '',
+  }));
+  await pEn.locator('.m-title [data-act="settings"]').click();
+  await pEn.locator('[data-lang="zh-CN"]').click();
+  const liveSwitched = await pEn.evaluate(() => ({
+    lang: document.documentElement.lang,
+    deploy: document.querySelector('[data-act="deploy"]')?.textContent?.trim() || '',
+    saved: localStorage.getItem('vein-breaker.lang.v1'),
+    errors: window.__errors || [],
+  }));
+  await ctxEn.close();
+
+  const totalErrs = errsZh.length + errsEn.length + zhTitle.errors.length + zhHud.errors.length + liveSwitched.errors.length;
+  const ok =
+    totalErrs === 0 &&
+    zhTitle.lang === 'zh-CN' &&
+    zhTitle.deploy.includes('开始下潜') &&
+    zhHud.threatLbl === '地震威胁' &&
+    zhHud.locale === 'zh-CN' &&
+    enTitle.lang === 'en' &&
+    enTitle.deploy === 'Deploy' &&
+    liveSwitched.lang === 'zh-CN' &&
+    liveSwitched.deploy.includes('开始下潜') &&
+    liveSwitched.saved === 'zh-CN' &&
+    zhOverrideEn.lang === 'en' &&
+    zhOverrideEn.deploy === 'Deploy';
+  console.log(
+    `  [${ok ? 'PASS' : 'FAIL'}] vb-i18n        zh=${zhTitle.lang}(${zhTitle.deploy}/${zhHud.threatLbl}) en=${enTitle.lang}(${enTitle.deploy}) live=${liveSwitched.lang} override=${zhOverrideEn.lang} err=${totalErrs}`
+  );
+  return ok;
+}
+
 async function main() {
   const distDir = path.resolve(ROOT, 'dist');
   fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -184,6 +266,7 @@ async function main() {
       if (!(await captureShot(browser, baseUrl, shot))) ok = false;
     }
     if (!(await runVbSmoke(browser, baseUrl))) ok = false;
+    if (!(await runI18nChecks(browser, baseUrl))) ok = false;
   } finally {
     await browser.close();
     server.close();

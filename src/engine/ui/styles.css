@@ -328,3 +328,28 @@ kbd { display: inline-block; font: 500 10px/1 var(--f-mono); color: var(--bone);
   .h-cue.urgent { animation: none; }
 }
 
+/* ---- CJK typography refinements ---- */
+html[lang="zh-CN"] {
+  --f-display: 'Big Shoulders Display', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Impact', sans-serif;
+  --f-label: 'Barlow Condensed', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
+  --f-mono: 'IBM Plex Mono', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', ui-monospace, monospace;
+}
+html[lang="zh-CN"] .h-k,
+html[lang="zh-CN"] .h-obj-t,
+html[lang="zh-CN"] .h-plabel,
+html[lang="zh-CN"] .m-eyebrow,
+html[lang="zh-CN"] .boot-sub,
+html[lang="zh-CN"] .btn,
+html[lang="zh-CN"] .tab,
+html[lang="zh-CN"] .row label {
+  letter-spacing: .06em;
+}
+html[lang="zh-CN"] .h-warn {
+  letter-spacing: .12em;
+  margin-right: -.12em;
+}
+.m-screen[data-s="title"][aria-label="VEIN BREAKER"] .m-word {
+  font-size: clamp(42px, 10.6vw, 148px) !important;
+  letter-spacing: .1em !important;
+}
+

@@ -90,10 +90,12 @@ export function createHud(ctx: GameContext): HudModule {
   const objBox = makeEl(
     'div',
     'h-obj',
-    '<div class="h-k">Objective</div><div class="h-obj-t"></div><div class="h-relays"><span>Relays</span><i></i><i></i><i></i><b>0/3</b></div>'
+    `<div class="h-k">${ctx.i18n.t('hud.objective')}</div><div class="h-obj-t"></div><div class="h-relays"><span>${ctx.i18n.t('hud.relays')}</span><i></i><i></i><i></i><b>0/3</b></div>`
   );
+  const objTitleEl = objBox.querySelector('.h-k') as HTMLElement;
   const objTextEl = objBox.querySelector('.h-obj-t') as HTMLElement;
   const relaysWrap = objBox.querySelector('.h-relays') as HTMLElement;
+  const relaysTitleEl = relaysWrap.querySelector('span') as HTMLElement;
   const relaysCountEl = relaysWrap.querySelector('b') as HTMLElement;
   let relayPips = [...relaysWrap.querySelectorAll('i')] as HTMLElement[];
 
@@ -138,10 +140,11 @@ export function createHud(ctx: GameContext): HudModule {
   const healthBox = makeEl(
     'div',
     'h-health',
-    '<div class="h-k">Vitals</div><div class="h-hp-row"><b class="h-hp-n">100</b><div class="h-hp-bar">' +
+    `<div class="h-k">${ctx.i18n.t('hud.vitals')}</div><div class="h-hp-row"><b class="h-hp-n">100</b><div class="h-hp-bar">` +
       '<i></i>'.repeat(10) +
       '</div></div>'
   );
+  const healthTitleEl = healthBox.querySelector('.h-k') as HTMLElement;
   const hpNumEl = healthBox.querySelector('.h-hp-n') as HTMLElement;
   const hpSegs = [...healthBox.querySelectorAll('.h-hp-bar i')] as HTMLElement[];
 
@@ -160,9 +163,10 @@ export function createHud(ctx: GameContext): HudModule {
   root.append(worldMarksEl, compassEl, objBox, warnEl, arcsWrap, crossEl, hitEl, promptEl, feedEl, msgEl, healthBox, ammoBox);
   uiRoot.appendChild(root);
 
-  const commsEl = makeEl('div', 'comms', '<span class="comms-who">Control</span><span class="comms-t"></span>');
+  const commsEl = makeEl('div', 'comms', `<span class="comms-who">${ctx.i18n.t('hud.control')}</span><span class="comms-t"></span>`);
   commsEl.setAttribute('role', 'status');
   commsEl.setAttribute('aria-live', 'polite');
+  const commsWhoEl = commsEl.querySelector('.comms-who') as HTMLElement;
   const commsTextEl = commsEl.querySelector('.comms-t') as HTMLElement;
   uiRoot.appendChild(commsEl);
 
@@ -250,14 +254,25 @@ export function createHud(ctx: GameContext): HudModule {
     api.hitmarker(kind);
     if (ev && ev.killed && ev.weak && lastKillFeed && lastKillFrame === ctx.time.frame && !lastKillFeed.weak) {
       lastKillFeed.weak = true;
-      lastKillFeed.el.innerHTML += '<em>Weak point</em>';
+      lastKillFeed.el.innerHTML += `<em>${ctx.i18n.t('hud.weakPoint')}</em>`;
     }
   });
 
   ctx.events.on('enemy:killed', (ev: { type?: string; enemy?: { type?: string } } | null) => {
-    const typeName = String((ev && (ev.type || (ev.enemy && ev.enemy.type))) || 'machine').toUpperCase();
-    lastKillFeed = api.feed!(`<b>${typeName}</b> destroyed`);
+    const rawType = String((ev && (ev.type || (ev.enemy && ev.enemy.type))) || 'machine').toLowerCase();
+    const typeKey = `hud.enemy.${rawType}`;
+    const localized = ctx.i18n.t(typeKey);
+    const typeName = localized === typeKey ? rawType.toUpperCase() : localized;
+    lastKillFeed = api.feed!(ctx.i18n.t('hud.destroyed', { name: typeName }));
     lastKillFrame = ctx.time.frame;
+  });
+
+  ctx.events.on('i18n:change', () => {
+    objTitleEl.textContent = ctx.i18n.t('hud.objective');
+    relaysTitleEl.textContent = ctx.i18n.t('hud.relays');
+    healthTitleEl.textContent = ctx.i18n.t('hud.vitals');
+    commsWhoEl.textContent = ctx.i18n.t('hud.control');
+    cache.cue = null;
   });
 
   ctx.events.on('player:hit', (ev: { fromPos?: THREE.Vector3 | null } | null) => {
@@ -572,15 +587,15 @@ export function createHud(ctx: GameContext): HudModule {
     const lowAmmo = ammo <= Math.ceil(magSize * 0.27);
     const cue =
       weapon.state === 'reloading'
-        ? 'Reloading'
+        ? ctx.i18n.t('hud.reloading')
         : ammo === 0
           ? reserve > 0
             ? ctx.input.touch
-              ? 'Reload'
-              : 'R \u2014 Reload'
-            : 'Empty'
+              ? ctx.i18n.t('hud.reload')
+              : ctx.i18n.t('hud.reloadKey')
+            : ctx.i18n.t('hud.empty')
           : lowAmmo
-            ? 'Low ammo'
+            ? ctx.i18n.t('hud.lowAmmo')
             : '';
     if (cue !== cache.cue) {
       cache.cue = cue;

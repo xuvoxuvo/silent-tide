@@ -1,50 +1,20 @@
 /**
- * Vein Breaker S1 main game loop:
+ * Vein Breaker S1 main game loop with full zh-CN / en live i18n support:
  *  - Hybrid Pressure: Surface Seismic Threat escalation + Cavern interior O2 countdown
  *  - 3-Choice Relic Upgrades (`弹射晶刺` / `同频传导` / `动能磁环` / `赤热超载`)
  *  - Drill Beacon [E] finale + Boss encounter + Victory / Extraction debrief
  *
- * Vein Breaker S1 主状态机与混合压力/遗物构筑/信标决战闭环。
+ * Vein Breaker S1 主状态机与混合压力/遗物构筑/信标决战闭环（全双语实时切换）。
  */
 
 import * as THREE from 'three';
 import type { GameContext, GameModule, GameState } from '../../../engine/core/types.js';
 import { createMenus } from '../../../engine/ui/menus.js';
+import { getVbDict } from '../config/i18n.js';
 import { VB_MENU_CONTENT } from '../config/menus-content.js';
 import type { QuarryCavernLevel } from '../level/quarry-cavern.js';
 import { createMineHudOverlay, type RelicOptionView } from '../ui/mine-hud.js';
 import type { MiningArsenalModule } from '../weapon/mining-arsenal.js';
-
-interface RelicDef {
-  id: string;
-  name: string;
-  desc: string;
-}
-
-const RELIC_POOL: readonly RelicDef[] = [
-  {
-    id: 'shard_burst',
-    name: 'Shard Burst · 弹射晶刺',
-    desc: 'Breaking ANY ore or crystal block fires 2 homing crystal shards (+2/stack) into nearby enemies.',
-  },
-  {
-    id: 'resonant_chain',
-    name: 'Resonant Chain · 同频传导',
-    desc: 'Explosion radius +20%/stack and shattering ore triggers secondary chain blasts across 2.2m neighbors.',
-  },
-  {
-    id: 'kinetic_orbit',
-    name: 'Kinetic Orbit · 动能磁环',
-    desc: 'Magnet radius +2.5m/stack; collecting ore cools weapon heat by 14% and restores 3 HP.',
-  },
-  {
-    id: 'thermal_overdrive',
-    name: 'Thermal Overdrive · 赤热超载',
-    desc: '+45% mining & weapon damage per stack whenever heat exceeds 60%.',
-  },
-];
-
-const THREAT_NAMES = ['CALM', 'TREMORS', 'SURGE', 'CRITICAL'] as const;
 
 export function createVeinGame(ctx: GameContext): GameModule {
   const player = ctx.player;
@@ -53,7 +23,7 @@ export function createVeinGame(ctx: GameContext): GameModule {
   const level = ctx.level as QuarryCavernLevel;
   const weapon = ctx.weapon as MiningArsenalModule;
   const vein = level.veinField;
-  const mineHud = createMineHudOverlay();
+  const mineHud = createMineHudOverlay(ctx);
 
   let state: GameState = 'title';
   let elapsed = 0;
@@ -91,6 +61,14 @@ export function createVeinGame(ctx: GameContext): GameModule {
     if (ev?.elite) bossAlive = false;
   });
 
+  ctx.events.on('i18n:change', () => {
+    const dict = getVbDict(ctx.i18n.locale);
+    document.title = dict.gameTitle;
+    if (state === 'playing') {
+      hud.setObjective(dict.game.objective);
+    }
+  });
+
   const menus = createMenus(
     ctx,
     {
@@ -119,7 +97,7 @@ export function createVeinGame(ctx: GameContext): GameModule {
         startRun({ skipIntro: true });
       },
     },
-    VB_MENU_CONTENT
+    VB_MENU_CONTENT,
   );
   menus.applySettings();
 
@@ -139,6 +117,7 @@ export function createVeinGame(ctx: GameContext): GameModule {
   }
 
   function startRun(_opts: { skipIntro?: boolean; quick?: boolean } = {}): void {
+    const dict = getVbDict(ctx.i18n.locale);
     elapsed = 0;
     o2 = 100;
     o2HurtAccum = 0;
@@ -161,17 +140,18 @@ export function createVeinGame(ctx: GameContext): GameModule {
       ctx.enemies.spawn(sp.type, sp.pos, sp);
     }
     hud.setMarkers?.(level.objectives);
-    hud.setObjective('Blast glowing crystal seams to breach cavern · Collect ore for Pod & Beacon [E]');
+    hud.setObjective(dict.game.objective);
     setState('playing');
   }
 
   function openSupplyPod(): void {
+    const dict = getVbDict(ctx.i18n.locale);
     if (vein.stats.oreCollected < podCost || mineHud.isUpgradeOpen()) return;
     vein.stats.oreCollected -= podCost;
     podCost += 10;
     input.setGameplay?.(false);
     input.exitLock();
-    const picks: RelicOptionView[] = RELIC_POOL.slice(0, 3).map((r) => ({
+    const picks: RelicOptionView[] = dict.relics.slice(0, 3).map((r) => ({
       id: r.id,
       name: r.name,
       desc: r.desc,
@@ -181,11 +161,13 @@ export function createVeinGame(ctx: GameContext): GameModule {
       relicStacks[pickedId] = getStacks(pickedId) + 1;
       input.setGameplay?.(true);
       input.requestLock();
-      hud.message(`Installed relic: ${RELIC_POOL.find((r) => r.id === pickedId)?.name || pickedId}`, 2.4);
+      const picked = dict.relics.find((r) => r.id === pickedId)?.name || pickedId;
+      hud.message(dict.game.relicInstalledMsg(picked), 2.4);
     });
   }
 
   function activateBeacon(): void {
+    const dict = getVbDict(ctx.i18n.locale);
     if (beaconActive) return;
     beaconActive = true;
     beaconTimer = 25;
@@ -193,7 +175,7 @@ export function createVeinGame(ctx: GameContext): GameModule {
     bossAlive = true;
     ctx.enemies.spawn('drill_hound', new THREE.Vector3(2, 0, 0), { elite: true });
     ctx.enemies.spawn('saw_gull', new THREE.Vector3(0, 3.6, -4), {});
-    hud.message('DRILL BEACON ACTIVE — Defeat the Alpha Drill Hound & Hold Out!', 3.5);
+    hud.message(dict.game.beaconActivatedMsg, 3.5);
     ctx.audio.play('objective', { gain: 0.9 });
   }
 
@@ -205,6 +187,8 @@ export function createVeinGame(ctx: GameContext): GameModule {
   }
 
   function update(dt: number): boolean {
+    const dict = getVbDict(ctx.i18n.locale);
+
     if (input.pressed('pause') && (state === 'playing' || state === 'paused')) {
       setState(state === 'playing' ? 'paused' : 'playing');
       return false;
@@ -222,14 +206,14 @@ export function createVeinGame(ctx: GameContext): GameModule {
       mineHud.update({
         visible: false,
         weaponIndex: weapon.activeIndex,
-        weaponName: weapon.name,
+        weaponName: dict.hud.weaponNames[weapon.activeIndex] || weapon.name,
         heat: weapon.heat,
         overheated: weapon.overheated,
         ore: vein.stats.oreCollected,
         podCost,
         o2,
         insideCavern: false,
-        threatName: THREAT_NAMES[0],
+        threatName: dict.hud.threatNames[0],
         threatPct: 0,
         brokenBlocks: vein.stats.brokenBlocks,
         totalBlocks: vein.stats.totalBlocks,
@@ -247,7 +231,6 @@ export function createVeinGame(ctx: GameContext): GameModule {
       return false;
     }
 
-    // 1) Hybrid Pressure: Surface Seismic Threat escalation
     const threatLevel = Math.min(3, Math.floor(elapsed / 60));
     const threatPct = Math.min(1, elapsed / 240);
     ctx.audio?.setIntensity?.(threatPct);
@@ -261,7 +244,6 @@ export function createVeinGame(ctx: GameContext): GameModule {
       ctx.enemies.spawn(kind, new THREE.Vector3(sx, kind === 'saw_gull' ? 3.2 : 0, sz));
     }
 
-    // 2) Hybrid Pressure: Cavern O2 drain when inside interiorBoxes[0]
     const inside = isInsideCavern();
     ctx.audio?.setInterior?.(inside ? 1 : 0);
     if (inside) {
@@ -278,26 +260,24 @@ export function createVeinGame(ctx: GameContext): GameModule {
       o2HurtAccum = 0;
     }
 
-    // 3) Supply Pod & Resonant Drill Beacon interactions ([E])
     const distPod = player.pos.distanceTo(level.supplyPodPos);
     const distBeacon = player.pos.distanceTo(level.beaconPos);
     if (distPod < 3.4) {
-      hud.setPrompt?.(`[E] Supply Pod (${vein.stats.oreCollected}/${podCost} Ore)`, 0);
+      hud.setPrompt?.(dict.game.podPrompt(vein.stats.oreCollected, podCost), 0);
       if (input.pressed('interact')) openSupplyPod();
     } else if (distBeacon < 4.2 && !beaconActive) {
-      hud.setPrompt?.('[E] Activate Resonant Drill Beacon', 0);
+      hud.setPrompt?.(dict.game.beaconPrompt, 0);
       if (input.pressed('interact')) activateBeacon();
     } else {
       hud.setPrompt?.(null, 0);
     }
 
-    // 4) Drill Beacon Finale Climax
-    let beaconText = 'Move to Drill Beacon [E] when ready for Finale';
+    let beaconText = dict.game.beaconIdle;
     if (beaconActive) {
       beaconTimer = Math.max(0, beaconTimer - dt);
       beaconText = bossAlive
-        ? `BEACON: Defeat Alpha Drill Hound (${Math.ceil(beaconTimer)}s)`
-        : `BEACON: Hold Perimeter ${Math.ceil(beaconTimer)}s`;
+        ? dict.game.beaconFight(Math.ceil(beaconTimer))
+        : dict.game.beaconHold(Math.ceil(beaconTimer));
       if (beaconTimer <= 0 && !bossAlive) {
         const acc = ctx.combat.stats.shots > 0 ? ctx.combat.stats.hits / ctx.combat.stats.shots : 0;
         menus.setDebrief({
@@ -305,7 +285,7 @@ export function createVeinGame(ctx: GameContext): GameModule {
           accuracy: acc,
           kills: ctx.combat.stats.kills,
           retries,
-          rating: vein.stats.brokenBlocks >= 15 ? 'MASTER BREAKER' : 'CLEAR',
+          rating: vein.stats.brokenBlocks >= 15 ? dict.game.ratingMaster : dict.game.ratingClear,
         });
         ctx.audio.play('complete', { gain: 0.9 });
         setState('complete');
@@ -313,34 +293,36 @@ export function createVeinGame(ctx: GameContext): GameModule {
       }
     }
 
-    const activeRelics = RELIC_POOL.filter((r) => getStacks(r.id) > 0)
-      .map((r) => `${r.name.split('·')[1]?.trim() || r.id}x${getStacks(r.id)}`)
+    const activeRelics = dict.relics
+      .filter((r) => getStacks(r.id) > 0)
+      .map((r) => `${r.shortName}x${getStacks(r.id)}`)
       .join(' · ');
 
     mineHud.update({
       visible: true,
       weaponIndex: weapon.activeIndex,
-      weaponName: weapon.name,
+      weaponName: dict.hud.weaponNames[weapon.activeIndex] || weapon.name,
       heat: weapon.heat,
       overheated: weapon.overheated,
       ore: vein.stats.oreCollected,
       podCost,
       o2,
       insideCavern: inside,
-      threatName: THREAT_NAMES[threatLevel],
+      threatName: dict.hud.threatNames[threatLevel],
       threatPct,
       brokenBlocks: vein.stats.brokenBlocks,
       totalBlocks: vein.stats.totalBlocks,
       beaconText,
-      relicSummary: activeRelics ? `Relics: ${activeRelics}` : 'Relics: none (Check Supply Pod [E])',
+      relicSummary: activeRelics ? dict.hud.relicList(activeRelics) : dict.hud.relicNone,
     });
 
     return true;
   }
 
-  // Expose QA state hook & quick test helpers
   (window as any).__vbState = () => ({
     state,
+    locale: ctx.i18n.locale,
+    langSetting: ctx.i18n.setting,
     elapsed,
     o2,
     insideCavern: isInsideCavern(),

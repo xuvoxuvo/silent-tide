@@ -1,10 +1,18 @@
 /**
- * Title/pause/dead/debrief screens, settings/controls drawer, and localStorage persistence.
- * 菜单系统（标题/暂停/死亡/结算界面与本地设置持久化）。
+ * Title/pause/dead/debrief screens, settings/controls drawer, live i18n switching, and localStorage persistence.
+ * 菜单系统（标题/暂停/死亡/结算界面、运行时多语言切换与本地设置持久化）。
  */
 
 import { QUALITY_PRESETS } from '../core/config.js';
-import type { GameContext, MenuCallbacks, MenuContentConfig, MenusModule, QualityName, UserSettings } from '../core/types.js';
+import type {
+  GameContext,
+  LangSetting,
+  MenuCallbacks,
+  MenuContentConfig,
+  MenusModule,
+  QualityName,
+  UserSettings,
+} from '../core/types.js';
 
 function loadSettings(content: MenuContentConfig): UserSettings {
   const settings: UserSettings = { ...content.defaultSettings };
@@ -16,6 +24,7 @@ function loadSettings(content: MenuContentConfig): UserSettings {
       settings.invertY = !!raw.invertY;
       if (Number.isFinite(raw.volume)) settings.volume = Math.min(1, Math.max(0, raw.volume));
       if (Number.isFinite(raw.fov)) settings.fov = Math.min(95, Math.max(60, raw.fov));
+      if (raw.lang === 'auto' || raw.lang === 'zh-CN' || raw.lang === 'en') settings.lang = raw.lang;
     }
   } catch {
     // Ignore storage read errors
@@ -34,24 +43,39 @@ function saveSettings(storageKey: string, settings: UserSettings): void {
 export function createMenus(ctx: GameContext, callbacks: MenuCallbacks, content: MenuContentConfig): MenusModule {
   const uiRoot = document.getElementById('ui') as HTMLElement;
   const settings = loadSettings(content);
+  if (!ctx.params?.lang && settings.lang && settings.lang !== ctx.i18n.setting) {
+    ctx.i18n.setSetting(settings.lang);
+  }
+  if (!settings.lang) settings.lang = ctx.i18n.setting;
+
   const root = document.createElement('div');
   root.className = 'menu';
   root.dataset.screen = 'none';
-  root.innerHTML = content.buildMenuMarkup();
   uiRoot.appendChild(root);
 
   const q = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector(sel) as T;
   const qAll = <T extends HTMLElement = HTMLElement>(sel: string) => [...root.querySelectorAll(sel)] as T[];
 
-  const panelEl = q('.panel');
-  const locCardEl = q('.loc-card');
-  const field = (name: string) => q(`[data-f="${name}"]`);
-  const sensSlider = q<HTMLInputElement>('#s-sens');
-  const volSlider = q<HTMLInputElement>('#s-vol');
-  const fovSlider = q<HTMLInputElement>('#s-fov');
+  let panelEl!: HTMLElement;
+  let locCardEl!: HTMLElement;
+  let sensSlider!: HTMLInputElement;
+  let volSlider!: HTMLInputElement;
+  let fovSlider!: HTMLInputElement;
+  let fsRow!: HTMLElement;
+  let fsLabel!: HTMLElement;
 
   let currentScreen = 'none';
   let prevFocusEl: HTMLElement | null = null;
+  let cachedLookMode = '';
+  let cachedDead: { time: number; relays: number; total: number } | null = null;
+  let cachedDebrief: { time: number; accuracy: number | null; kills: number; retries: number; rating: string } | null = null;
+
+  const field = (name: string) => q(`[data-f="${name}"]`);
+
+  const fmtTime = (secs: number): string => {
+    const total = Math.max(0, Math.floor(secs));
+    return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+  };
 
   function applySettings(changedKey?: string): void {
     if (!changedKey || changedKey === 'sens') ctx.input.sensitivity = settings.sens;
@@ -86,48 +110,6 @@ export function createMenus(ctx: GameContext, callbacks: MenuCallbacks, content:
     }
   }
 
-  function refreshControlsUI(): void {
-    const activeQuality = settings.quality === 'auto' ? ctx.quality && ctx.quality.name : settings.quality;
-    for (const btn of qAll('.seg button')) {
-      btn.setAttribute('aria-pressed', String(btn.dataset.q === activeQuality));
-    }
-    sensSlider.value = String(settings.sens);
-    volSlider.value = String(Math.round(settings.volume * 100));
-    fovSlider.value = String(settings.fov);
-    q('[data-o="sens"]').textContent = settings.sens.toFixed(2) + '\xD7';
-    q('[data-o="vol"]').textContent = Math.round(settings.volume * 100) + '%';
-    q('[data-o="fov"]').textContent = Math.round(settings.fov) + '\xB0';
-
-    const invBtn = q('[data-act="invert"]');
-    invBtn.setAttribute('aria-pressed', String(settings.invertY));
-    (invBtn.querySelector('span') as HTMLElement).textContent = settings.invertY ? 'On' : 'Off';
-    field('qnote').textContent =
-      settings.quality === 'auto'
-        ? `Quality was picked for this device (${activeQuality || 'default'}). Lower it if the frame rate struggles.`
-        : 'Quality changes apply at once; shadows and reflections may take a moment to rebuild.';
-  }
-
-  sensSlider.addEventListener('input', () => {
-    settings.sens = +sensSlider.value;
-    applySettings('sens');
-    refreshControlsUI();
-    saveSettings(content.settingsStorageKey, settings);
-  });
-  volSlider.addEventListener('input', () => {
-    settings.volume = +volSlider.value / 100;
-    applySettings('volume');
-    refreshControlsUI();
-    saveSettings(content.settingsStorageKey, settings);
-  });
-  fovSlider.addEventListener('input', () => {
-    settings.fov = +fovSlider.value;
-    applySettings('fov');
-    refreshControlsUI();
-    saveSettings(content.settingsStorageKey, settings);
-  });
-
-  const fsRow = q('[data-row="fs"]');
-  const fsLabel = q('#fs-t');
   const getFullscreenEl = (): Element | null =>
     document.fullscreenElement || (document as unknown as { webkitFullscreenElement?: Element }).webkitFullscreenElement || null;
   const appEl = (document.getElementById('app') || document.documentElement) as HTMLElement & {
@@ -137,19 +119,14 @@ export function createMenus(ctx: GameContext, callbacks: MenuCallbacks, content:
     webkitFullscreenEnabled?: boolean;
     webkitExitFullscreen?: () => Promise<void> | void;
   };
-  if (
-    !(
-      appEl &&
-      Boolean(appEl.requestFullscreen || appEl.webkitRequestFullscreen) &&
-      document.fullscreenEnabled !== false &&
-      docAny.webkitFullscreenEnabled !== false
-    )
-  ) {
-    fsRow.hidden = true;
-  }
+  const fullscreenSupported =
+    !!appEl &&
+    (typeof appEl.requestFullscreen === 'function' || typeof appEl.webkitRequestFullscreen === 'function') &&
+    document.fullscreenEnabled !== false &&
+    docAny.webkitFullscreenEnabled !== false;
 
   function onFullscreenDenied(): void {
-    fsLabel.textContent = 'Fullscreen is not available here';
+    if (fsLabel) fsLabel.textContent = ctx.i18n.t('menu.fullscreenUnavailable');
   }
 
   function toggleFullscreen(): void {
@@ -166,10 +143,70 @@ export function createMenus(ctx: GameContext, callbacks: MenuCallbacks, content:
   }
 
   const updateFullscreenLabel = (): void => {
-    fsLabel.textContent = getFullscreenEl() ? 'Exit fullscreen' : 'Enter fullscreen';
+    if (fsLabel) fsLabel.textContent = ctx.i18n.t(getFullscreenEl() ? 'menu.exitFullscreen' : 'menu.enterFullscreen');
   };
   document.addEventListener('fullscreenchange', updateFullscreenLabel);
   document.addEventListener('webkitfullscreenchange', updateFullscreenLabel);
+
+  function refreshControlsUI(): void {
+    const activeQuality = settings.quality === 'auto' ? ctx.quality && ctx.quality.name : settings.quality;
+    for (const btn of qAll('.seg button[data-q]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.q === activeQuality));
+    }
+    const activeLang = ctx.i18n.setting;
+    for (const btn of qAll('.seg button[data-lang]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.lang === activeLang));
+    }
+    sensSlider.value = String(settings.sens);
+    volSlider.value = String(Math.round(settings.volume * 100));
+    fovSlider.value = String(settings.fov);
+    q('[data-o="sens"]').textContent = settings.sens.toFixed(2) + '\xD7';
+    q('[data-o="vol"]').textContent = Math.round(settings.volume * 100) + '%';
+    q('[data-o="fov"]').textContent = Math.round(settings.fov) + '\xB0';
+
+    const invBtn = q('[data-act="invert"]');
+    invBtn.setAttribute('aria-pressed', String(settings.invertY));
+    (invBtn.querySelector('span') as HTMLElement).textContent = ctx.i18n.t(settings.invertY ? 'menu.on' : 'menu.off');
+
+    const localizedQ = ctx.i18n.t(`quality.${activeQuality || 'default'}`);
+    field('qnote').textContent =
+      settings.quality === 'auto'
+        ? ctx.i18n.t('menu.qnoteAuto', { q: localizedQ })
+        : ctx.i18n.t('menu.qnoteManual');
+    updateFullscreenLabel();
+  }
+
+  function applyCachedFields(): void {
+    const lm = field('lookmode');
+    if (lm) lm.textContent = cachedLookMode;
+    if (cachedDead) {
+      field('dead-time').textContent = fmtTime(cachedDead.time);
+      field('dead-relays').textContent = `${cachedDead.relays}/${cachedDead.total}`;
+    }
+    if (cachedDebrief) {
+      field('time').textContent = fmtTime(cachedDebrief.time);
+      field('acc').textContent = cachedDebrief.accuracy == null ? '\u2014' : Math.round(cachedDebrief.accuracy * 100) + '%';
+      field('kills').textContent = String(cachedDebrief.kills);
+      field('retries').textContent = String(cachedDebrief.retries);
+      field('rating').textContent = cachedDebrief.rating;
+    }
+  }
+
+  function selectTab(tab: string): void {
+    for (const el of qAll('.tab')) el.setAttribute('aria-selected', String(el.dataset.tab === tab));
+    for (const el of qAll('.panel-b')) el.hidden = el.dataset.pane !== tab;
+  }
+
+  function focusPrimary(): void {
+    const primary = root.querySelector(`.m-screen[data-s="${currentScreen}"] .btn.primary`) as HTMLElement | null;
+    if (primary) {
+      try {
+        primary.focus({ preventScroll: true });
+      } catch {
+        // Ignore focus error
+      }
+    }
+  }
 
   function openPanel(tab?: string): void {
     prevFocusEl = document.activeElement as HTMLElement | null;
@@ -192,19 +229,44 @@ export function createMenus(ctx: GameContext, callbacks: MenuCallbacks, content:
     return true;
   }
 
-  function selectTab(tab: string): void {
-    for (const el of qAll('.tab')) el.setAttribute('aria-selected', String(el.dataset.tab === tab));
-    for (const el of qAll('.panel-b')) el.hidden = el.dataset.pane !== tab;
-  }
+  function mountMarkup(keepPanelTab?: string): void {
+    const locOn = locCardEl?.classList.contains('on');
+    root.innerHTML = content.buildMenuMarkup(ctx.i18n.locale);
+    panelEl = q('.panel');
+    locCardEl = q('.loc-card');
+    if (locOn && locCardEl) locCardEl.classList.add('on');
+    sensSlider = q<HTMLInputElement>('#s-sens');
+    volSlider = q<HTMLInputElement>('#s-vol');
+    fovSlider = q<HTMLInputElement>('#s-fov');
+    fsRow = q('[data-row="fs"]');
+    fsLabel = q('#fs-t');
+    if (!fullscreenSupported && fsRow) fsRow.hidden = true;
 
-  function focusPrimary(): void {
-    const primary = root.querySelector(`.m-screen[data-s="${currentScreen}"] .btn.primary`) as HTMLElement | null;
-    if (primary) {
-      try {
-        primary.focus({ preventScroll: true });
-      } catch {
-        // Ignore focus error
-      }
+    sensSlider.addEventListener('input', () => {
+      settings.sens = +sensSlider.value;
+      applySettings('sens');
+      refreshControlsUI();
+      saveSettings(content.settingsStorageKey, settings);
+    });
+    volSlider.addEventListener('input', () => {
+      settings.volume = +volSlider.value / 100;
+      applySettings('volume');
+      refreshControlsUI();
+      saveSettings(content.settingsStorageKey, settings);
+    });
+    fovSlider.addEventListener('input', () => {
+      settings.fov = +fovSlider.value;
+      applySettings('fov');
+      refreshControlsUI();
+      saveSettings(content.settingsStorageKey, settings);
+    });
+
+    applyCachedFields();
+    refreshControlsUI();
+    if (keepPanelTab) {
+      panelEl.hidden = false;
+      root.classList.add('panel-open');
+      selectTab(keepPanelTab);
     }
   }
 
@@ -218,6 +280,14 @@ export function createMenus(ctx: GameContext, callbacks: MenuCallbacks, content:
       applySettings('quality');
       refreshControlsUI();
       saveSettings(content.settingsStorageKey, settings);
+      return;
+    }
+    if (btn.dataset.lang) {
+      const nextLang = btn.dataset.lang as LangSetting;
+      settings.lang = nextLang;
+      ctx.i18n.setSetting(nextLang);
+      saveSettings(content.settingsStorageKey, settings);
+      mountMarkup(panelEl.hidden ? undefined : 'settings');
       return;
     }
     if (btn.dataset.tab) {
@@ -267,11 +337,6 @@ export function createMenus(ctx: GameContext, callbacks: MenuCallbacks, content:
     }
   });
 
-  const fmtTime = (secs: number): string => {
-    const total = Math.max(0, Math.floor(secs));
-    return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
-  };
-
   const api: MenusModule = {
     root,
     settings,
@@ -300,23 +365,26 @@ export function createMenus(ctx: GameContext, callbacks: MenuCallbacks, content:
       locCardEl.classList.toggle('on', !!on);
     },
     setLookMode(text: string): void {
-      field('lookmode').textContent = text || '';
+      cachedLookMode = text || '';
+      field('lookmode').textContent = cachedLookMode;
     },
-    setDead({ time, relays, total }): void {
-      field('dead-time').textContent = fmtTime(time);
-      field('dead-relays').textContent = `${relays}/${total}`;
+    setDead(info): void {
+      cachedDead = { ...info };
+      field('dead-time').textContent = fmtTime(info.time);
+      field('dead-relays').textContent = `${info.relays}/${info.total}`;
     },
-    setDebrief({ time, accuracy, kills, retries, rating }): void {
-      field('time').textContent = fmtTime(time);
-      field('acc').textContent = accuracy == null ? '\u2014' : Math.round(accuracy * 100) + '%';
-      field('kills').textContent = String(kills);
-      field('retries').textContent = String(retries);
-      field('rating').textContent = rating;
+    setDebrief(info): void {
+      cachedDebrief = { ...info };
+      field('time').textContent = fmtTime(info.time);
+      field('acc').textContent = info.accuracy == null ? '\u2014' : Math.round(info.accuracy * 100) + '%';
+      field('kills').textContent = String(info.kills);
+      field('retries').textContent = String(info.retries);
+      field('rating').textContent = info.rating;
     },
     applySettings,
   };
 
-  refreshControlsUI();
+  mountMarkup();
   return api;
 }
 

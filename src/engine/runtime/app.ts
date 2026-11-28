@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { PLAYER_DIMS, pickQuality } from '../core/config.js';
 import { createEventBus as createEvents } from '../core/events.js';
 import { makeMesh } from '../core/geometry.js';
+import { createI18n } from '../core/i18n.js';
 import { createRng } from '../core/rng.js';
 import { STUBS } from '../core/stubs.js';
 import type {
@@ -53,10 +54,22 @@ export async function runGameApp(game: GameDefinition): Promise<void> {
   const bootEl = document.getElementById('boot');
   const bootMsgEl = document.getElementById('boot-msg');
   const bootFillEl = document.getElementById('boot-fill');
-  if (game.id !== 'saltline') {
+  const params = Object.fromEntries(new URLSearchParams(location.search));
+  const ctx = {
+    THREE,
+    params,
+    events: createEvents(),
+    rng: createRng(+(params.seed || 4207)),
+    time: { t: 0, dt: 0, frame: 0, real: 0 },
+    quality: pickQuality(params.q || (params.shot ? 'test' : '')),
+  } as unknown as GameContext;
+  ctx.i18n = createI18n(ctx, { gameId: game.id, storageKey: `${game.id}.lang.v1` });
+
+  const displayTitle = game.localizedNames?.[ctx.i18n.locale] || game.name;
+  if (game.id !== 'saltline' || ctx.i18n.locale !== 'en') {
     const bootMark = bootEl?.querySelector('.boot-mark');
-    if (bootMark) bootMark.textContent = game.name.toUpperCase();
-    document.title = game.name;
+    if (bootMark) bootMark.textContent = displayTitle.toUpperCase();
+    document.title = displayTitle;
   }
 
   function failBoot(err: unknown): void {
@@ -68,7 +81,7 @@ export async function runGameApp(game: GameDefinition): Promise<void> {
       fatalEl.id = 'fatal';
       document.getElementById('app')!.appendChild(fatalEl);
     }
-    fatalEl.textContent = `${game.name} could not start: ` + err;
+    fatalEl.textContent = ctx.i18n.t('boot.failed', { name: displayTitle, err: String(err) });
   }
 
   window.addEventListener('error', (ev) => {
@@ -101,21 +114,11 @@ export async function runGameApp(game: GameDefinition): Promise<void> {
   };
 
   try {
-    const params = Object.fromEntries(new URLSearchParams(location.search));
     const benchOn = !!params.bench || location.hash === '#bench';
     if (benchOn) {
       params.noaudio = '1';
       params.autostart = '1';
     }
-
-    const ctx = {
-      THREE,
-      params,
-      events: createEvents(),
-      rng: createRng(+(params.seed || 4207)),
-      time: { t: 0, dt: 0, frame: 0, real: 0 },
-      quality: pickQuality(params.q || (params.shot ? 'test' : '')),
-    } as unknown as GameContext;
 
     window.__G = ctx;
     const showTarget = params.show && showcases[params.show] ? params.show : null;
@@ -154,20 +157,20 @@ export async function runGameApp(game: GameDefinition): Promise<void> {
       if (elapsed > 150) console.log(`[boot] ${String(key)} ${elapsed.toFixed(0)}ms`);
     }
 
-    await setBootStep('Waking the renderer', 0.04);
+    await setBootStep(ctx.i18n.t('boot.waking'), 0.04);
     await mountModule('render', 'render', () => createRenderer(ctx), true);
     ctx.renderer = ctx.render.renderer;
     ctx.scene = ctx.render.scene;
     ctx.camera = ctx.render.camera;
     ctx.viewCamera = ctx.render.viewCamera;
 
-    await setBootStep('Mixing paint, rust and rain', 0.12);
+    await setBootStep(ctx.i18n.t('boot.materials'), 0.12);
     await mountModule('mats', 'materials', () => createMaterials(ctx));
     ctx.physics = createPhysics(ctx);
     ctx.props = game.modules.createProps(ctx);
     ctx.input = showTarget ? createShowcaseInputStub() : createInput(ctx);
 
-    const steps = game.bootSteps || {};
+    const steps = game.bootStepsByLocale?.[ctx.i18n.locale] || game.bootSteps || {};
     const defaultSurface = game.defaultSurface || 'concrete';
 
     if (showTarget) {
@@ -220,11 +223,11 @@ export async function runGameApp(game: GameDefinition): Promise<void> {
         applyShotConfig({ cam: [...info.cam, ...(info.target || [0, 1, 0])].join(',') });
       }
     } else {
-      await setBootStep(steps.level || 'Loading world geometry', 0.34);
+      await setBootStep(steps.level || ctx.i18n.t('boot.level'), 0.34);
       await mountModule('level', 'level', () => game.modules.createLevel(ctx), true);
-      await setBootStep(steps.backdrop || 'Building horizon', 0.5);
+      await setBootStep(steps.backdrop || ctx.i18n.t('boot.backdrop'), 0.5);
       await mountModule('backdrop', 'backdrop', () => game.modules.createBackdrop(ctx));
-      await setBootStep(steps.ground || 'Preparing ground surface', 0.58);
+      await setBootStep(steps.ground || ctx.i18n.t('boot.ground'), 0.58);
       await mountModule('ground', 'ground', () => game.modules.createGround(ctx));
 
       if (ctx.ground.stub) {
@@ -235,20 +238,20 @@ export async function runGameApp(game: GameDefinition): Promise<void> {
       }
 
       ctx.physics.build();
-      await setBootStep(steps.fx || 'Initializing effects', 0.66);
+      await setBootStep(steps.fx || ctx.i18n.t('boot.fx'), 0.66);
       await mountModule('fx', 'fx', () => createFx(ctx));
       await mountModule('audio', 'audio', () => (params.noaudio ? STUBS.audio() : game.modules.createAudio(ctx)));
       ctx.player = createPlayer(ctx);
       ctx.combat = createCombat(ctx);
-      await setBootStep(steps.weapon || 'Equipping gear', 0.74);
+      await setBootStep(steps.weapon || ctx.i18n.t('boot.weapon'), 0.74);
       await mountModule('weapon', 'weapon', () => game.modules.createWeapon(ctx));
-      await setBootStep(steps.enemies || 'Deploying actors', 0.82);
+      await setBootStep(steps.enemies || ctx.i18n.t('boot.enemies'), 0.82);
       await mountModule('enemies', 'enemies', () => game.modules.createEnemies(ctx));
       await mountModule('hud', 'hud', () => createHud(ctx));
       ctx.game = game.modules.createGame(ctx);
     }
 
-    await setBootStep('Waiting for first light', 0.92);
+    await setBootStep(steps.ready || ctx.i18n.t('boot.ready'), 0.92);
     try {
       await ctx.render.onLevelReady();
     } catch (err: any) {
@@ -273,9 +276,9 @@ export async function runGameApp(game: GameDefinition): Promise<void> {
     }
 
     if (params.noweapon && ctx.weapon.setVisible) ctx.weapon.setVisible(false);
-    if (benchOn) attachBenchOverlay(ctx, game.name.toUpperCase());
+    if (benchOn) attachBenchOverlay(ctx, displayTitle.toUpperCase());
 
-    await setBootStep(steps.ready || 'Ready', 1);
+    await setBootStep(steps.ready || ctx.i18n.t('boot.ready'), 1);
     bootEl?.classList.add('done');
     setTimeout(() => {
       if (bootEl) bootEl.hidden = true;
