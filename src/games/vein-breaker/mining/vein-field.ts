@@ -1,7 +1,7 @@
 /**
- * Modular destructible ore/rock blocks, 3-state shared materials, falling stalactites,
- * magnetic ore pickups, and crystal-shard proc projectiles.
- * 可破坏矿层集群：3 档复用材质、碰撞盒实时注销、钟乳石坠落、磁吸矿块与弹射晶刺。
+ * Fine-grained sculpted instanced sub-voxel vein field with molten crater rim heating,
+ * stalactite drops, magnetic ore pickups, crystal refraction, and proper HDR FX calls.
+ * 精细雕刻实例化体素矿层：4 批复用 InstancedMesh、坑壁熔融余热、钟乳石坠落、磁吸矿石与折射晶刺。
  */
 
 import * as THREE from 'three';
@@ -19,6 +19,7 @@ export interface MineBlockSpec {
   d?: number;
   kind: VeinBlockKind;
   hp?: number;
+  seed?: number;
 }
 
 export interface VeinBlock {
@@ -33,8 +34,13 @@ export interface VeinBlock {
   hp: number;
   maxHp: number;
   tier: number;
+  heat: number;
+  flash: number;
+  rotY: number;
+  tiltX: number;
+  tiltZ: number;
+  instIdx: number;
   alive: boolean;
-  mesh: THREE.Mesh;
   box: CollisionBox;
 }
 
@@ -84,17 +90,6 @@ export interface HitBlockOptions {
   chainRadius?: number;
 }
 
-const tmpV1 = new THREE.Vector3();
-const tmpV2 = new THREE.Vector3();
-const tmpDir = new THREE.Vector3();
-
-const SURFACE_BY_KIND: Record<VeinBlockKind, string> = {
-  rock: 'concrete',
-  gold: 'metal',
-  crystal: 'glass',
-  stalactite: 'concrete',
-};
-
 export interface VeinFieldController {
   root: THREE.Group;
   blocks: VeinBlock[];
@@ -108,7 +103,7 @@ export interface VeinFieldController {
     dmg: number,
     hitPoint: THREE.Vector3,
     dir: THREE.Vector3,
-    opts?: HitBlockOptions
+    opts?: HitBlockOptions,
   ) => boolean;
   blastSphere: (center: THREE.Vector3, radius: number, baseDmg: number) => number;
   carveBeam: (
@@ -117,7 +112,7 @@ export interface VeinFieldController {
     hitPoint: THREE.Vector3,
     hitBox: CollisionBox | null | undefined,
     dt: number,
-    dmgPerSec: number
+    dmgPerSec: number,
   ) => RefractBeamSegment[];
   spawnOreBurst: (pos: THREE.Vector3, kind: VeinBlockKind, count: number) => void;
   spawnCrystalShards: (pos: THREE.Vector3, count: number) => void;
@@ -125,39 +120,177 @@ export interface VeinFieldController {
   reset: () => void;
 }
 
+const MAX_INSTANCES = 1024;
+const SURFACE_BY_KIND: Record<VeinBlockKind, string> = {
+  rock: 'concrete',
+  gold: 'metal',
+  crystal: 'glass',
+  stalactite: 'concrete',
+};
+
+const UP = new THREE.Vector3(0, 1, 0);
+const tmpV1 = new THREE.Vector3();
+const tmpV2 = new THREE.Vector3();
+const tmpDir = new THREE.Vector3();
+const tmpHitNorm = new THREE.Vector3();
+const tmpPos = new THREE.Vector3();
+const tmpScale = new THREE.Vector3();
+const tmpQuat = new THREE.Quaternion();
+const tmpEuler = new THREE.Euler();
+const tmpMat4 = new THREE.Matrix4();
+const tmpCol = new THREE.Color();
+const tmpBaseCol = new THREE.Color();
+const tmpHotCol = new THREE.Color(0xff7a1a);
+const tmpFlashCol = new THREE.Color(0xffffff);
+
+function hash3(x: number, y: number, z: number): number {
+  const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+  return n - Math.floor(n);
+}
+
+/** Build fractured basalt sub-voxel geometry normalized to ~1m bounds. */
+function buildSculptedRockGeo(): THREE.BufferGeometry {
+  const base = new THREE.IcosahedronGeometry(0.62, 1).toNonIndexed();
+  const pos = base.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const vx = pos.getX(i);
+    const vy = pos.getY(i);
+    const vz = pos.getZ(i);
+    const qx = Math.round(vx * 18);
+    const qy = Math.round(vy * 18);
+    const qz = Math.round(vz * 18);
+    const n = hash3(qx, qy, qz);
+    // Snap outward subtly toward chunky prism planes + chiseled ridges
+    const s = 0.86 + n * 0.24;
+    const flatY = Math.max(-0.52, Math.min(0.52, vy * s * 1.08));
+    pos.setXYZ(i, vx * s * 1.05, flatY, vz * s * 1.05);
+  }
+  base.computeVertexNormals();
+  return base;
+}
+
+/** Build gold-bearing ore chunk: faceted rock nodule with crystalline metallic shoulders. */
+function buildSculptedGoldGeo(): THREE.BufferGeometry {
+  const base = new THREE.DodecahedronGeometry(0.58, 1).toNonIndexed();
+  const pos = base.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const vx = pos.getX(i);
+    const vy = pos.getY(i);
+    const vz = pos.getZ(i);
+    const n = hash3(Math.round(vx * 20), Math.round(vy * 20), Math.round(vz * 20));
+    const ridge = n > 0.65 ? 1.24 : 0.88 + n * 0.18;
+    pos.setXYZ(i, vx * ridge, vy * (0.94 + n * 0.15), vz * ridge);
+  }
+  base.computeVertexNormals();
+  return base;
+}
+
+/** Build 3-spire hexagonal crystal cluster normalized around unit bounds. */
+function buildCrystalClusterGeo(): THREE.BufferGeometry {
+  const spires = [
+    { rx: 0.34, h: 1.02, ox: 0, oz: 0, tiltX: 0.08, tiltZ: -0.06 },
+    { rx: 0.22, h: 0.72, ox: 0.22, oz: 0.12, tiltX: 0.32, tiltZ: -0.28 },
+    { rx: 0.2, h: 0.66, ox: -0.2, oz: -0.14, tiltX: -0.28, tiltZ: 0.26 },
+  ];
+  const positions: number[] = [];
+  for (const sp of spires) {
+    const cyl = new THREE.ConeGeometry(sp.rx, sp.h, 6, 1, false);
+    cyl.rotateX(sp.tiltX);
+    cyl.rotateZ(sp.tiltZ);
+    cyl.translate(sp.ox, sp.h * 0.12 - 0.15, sp.oz);
+    const ni = cyl.toNonIndexed();
+    const p = ni.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      positions.push(p.getX(i), p.getY(i), p.getZ(i));
+    }
+    cyl.dispose();
+    ni.dispose();
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Build downward-tapering fluted cavern stalactite. */
+function buildStalactiteGeo(): THREE.BufferGeometry {
+  const geo = new THREE.ConeGeometry(0.46, 1.04, 7, 3).toNonIndexed();
+  geo.rotateX(Math.PI);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const vx = pos.getX(i);
+    const vy = pos.getY(i);
+    const vz = pos.getZ(i);
+    const n = 0.85 + hash3(Math.round(vx * 16), Math.round(vy * 16), Math.round(vz * 16)) * 0.28;
+    pos.setXYZ(i, vx * n, vy, vz * n);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export function createVeinField(ctx: GameContext): VeinFieldController {
   const root = new THREE.Group();
   root.name = 'vein-field';
   ctx.scene.add(root);
 
-  // State-tiered pooled materials (never per-instance materials)
-  const rockMats = [
-    ctx.mats.get('steel_dark', { triplanar: true }),
-    ctx.mats.get('concrete_dirty', { triplanar: true }),
-    ctx.mats.get('steel_rust', { triplanar: true }),
-  ];
-  const goldMats = [
-    ctx.mats.get('brass', { triplanar: true }),
-    ctx.mats.get('paint_yellow', { triplanar: true }),
-    ctx.mats.emissive(0xfbbf24, 3.2),
-  ];
-  const crystalMats = [
-    ctx.mats.emissive(0x22d3ee, 4.5),
-    ctx.mats.emissive(0x67e8f9, 7.5),
-    ctx.mats.emissive(0xe0f2fe, 11.0),
-  ];
-  const stalactiteMats = [
-    ctx.mats.get('concrete', { triplanar: true }),
-    ctx.mats.get('concrete_dirty', { triplanar: true }),
-    ctx.mats.get('steel_dark', { triplanar: true }),
-  ];
+  const rockGeo = buildSculptedRockGeo();
+  const goldGeo = buildSculptedGoldGeo();
+  const crystalGeo = buildCrystalClusterGeo();
+  const stalactiteGeo = buildStalactiteGeo();
 
-  const oreGeoRock = bevelBox(0.2, 0.16, 0.2, 0.02);
-  const oreGeoCrystal = bevelBox(0.14, 0.28, 0.14, 0.02);
+  // 4 shared pooled PBR materials supporting per-instance HDR color/heat tinting
+  const rockMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.78,
+    metalness: 0.16,
+  });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: 0x6b3a05,
+    emissiveIntensity: 0.55,
+    roughness: 0.28,
+    metalness: 0.78,
+  });
+  const crystalMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: 0x0ea5e9,
+    emissiveIntensity: 1.45,
+    roughness: 0.16,
+    metalness: 0.25,
+  });
+  const stalactiteMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.84,
+    metalness: 0.1,
+  });
+
+  function makeBatch(geo: THREE.BufferGeometry, mat: THREE.Material, name: string): THREE.InstancedMesh {
+    const im = new THREE.InstancedMesh(geo, mat, MAX_INSTANCES);
+    im.name = name;
+    im.count = 0;
+    im.castShadow = true;
+    im.receiveShadow = true;
+    im.frustumCulled = false;
+    im.setColorAt(0, tmpFlashCol);
+    root.add(im);
+    return im;
+  }
+
+  const batches: Record<VeinBlockKind, THREE.InstancedMesh> = {
+    rock: makeBatch(rockGeo, rockMat, 'vb-rock-inst'),
+    gold: makeBatch(goldGeo, goldMat, 'vb-gold-inst'),
+    crystal: makeBatch(crystalGeo, crystalMat, 'vb-crystal-inst'),
+    stalactite: makeBatch(stalactiteGeo, stalactiteMat, 'vb-stalactite-inst'),
+  };
+  const counts: Record<VeinBlockKind, number> = { rock: 0, gold: 0, crystal: 0, stalactite: 0 };
+  const byKind: Record<VeinBlockKind, VeinBlock[]> = { rock: [], gold: [], crystal: [], stalactite: [] };
+
+  const oreGeoRock = bevelBox(0.18, 0.15, 0.18, 0.02);
+  const oreGeoCrystal = bevelBox(0.12, 0.26, 0.12, 0.02);
   const oreMatRock = ctx.mats.get('concrete_dirty');
   const oreMatGold = ctx.mats.emissive(0xfbbf24, 5.5);
   const oreMatCrystal = ctx.mats.emissive(0x22d3ee, 8.5);
-  const shardGeo = bevelBox(0.06, 0.06, 0.34, 0.01);
+  const shardGeo = bevelBox(0.055, 0.055, 0.34, 0.01);
   const shardMat = ctx.mats.emissive(0x67e8f9, 10.5);
 
   const initialSpecs: MineBlockSpec[] = [];
@@ -168,6 +301,7 @@ export function createVeinField(ctx: GameContext): VeinFieldController {
   const shards: HomingShard[] = [];
 
   let nextId = 1;
+  let dirtyVisual = false;
   let relicProvider: (id: string) => number = () => 0;
 
   const stats: VeinFieldStats = {
@@ -181,120 +315,170 @@ export function createVeinField(ctx: GameContext): VeinFieldController {
     shardsFired: 0,
   };
 
-  function matFor(kind: VeinBlockKind, tier: number): THREE.Material {
-    const t = Math.max(0, Math.min(2, tier));
-    if (kind === 'gold') return goldMats[t];
-    if (kind === 'crystal') return crystalMats[t];
-    if (kind === 'stalactite') return stalactiteMats[t];
-    return rockMats[t];
+  function computeInstanceColor(blk: VeinBlock, out: THREE.Color): void {
+    const ratio = blk.maxHp > 0 ? Math.max(0, blk.hp / blk.maxHp) : 1;
+    const vJitter = 0.88 + hash3(blk.id, blk.x, blk.z) * 0.24;
+    if (blk.kind === 'gold') {
+      tmpBaseCol.setRGB(0.98 * vJitter, 0.72 * vJitter, 0.16);
+    } else if (blk.kind === 'crystal') {
+      const bright = 0.85 + (1 - ratio) * 0.45;
+      tmpBaseCol.setRGB(0.18 * bright, 0.84 * bright, 1.05 * bright);
+    } else if (blk.kind === 'stalactite') {
+      tmpBaseCol.setRGB(0.36 * vJitter, 0.39 * vJitter, 0.45 * vJitter);
+    } else {
+      const dark = 0.7 + 0.3 * ratio;
+      tmpBaseCol.setRGB(0.24 * vJitter * dark, 0.26 * vJitter * dark, 0.32 * vJitter * dark);
+    }
+    out.copy(tmpBaseCol);
+    if (blk.heat > 0.01) {
+      out.lerp(tmpHotCol, Math.min(0.85, blk.heat));
+      if (blk.heat > 0.4) out.multiplyScalar(1 + (blk.heat - 0.4) * 0.75);
+    }
+    if (blk.flash > 0.01) {
+      out.lerp(tmpFlashCol, Math.min(0.8, blk.flash));
+    }
+  }
+
+  function syncBlockInstance(blk: VeinBlock): void {
+    const im = batches[blk.kind];
+    if (!blk.alive) {
+      tmpPos.set(blk.x, blk.y - 40, blk.z);
+      tmpQuat.identity();
+      tmpScale.set(0.0001, 0.0001, 0.0001);
+      tmpMat4.compose(tmpPos, tmpQuat, tmpScale);
+      im.setMatrixAt(blk.instIdx, tmpMat4);
+      im.instanceMatrix.needsUpdate = true;
+      return;
+    }
+    const punch = 1 - blk.flash * 0.09;
+    tmpPos.set(blk.x, blk.y, blk.z);
+    tmpEuler.set(blk.tiltX, blk.rotY, blk.tiltZ);
+    tmpQuat.setFromEuler(tmpEuler);
+    tmpScale.set(blk.w * punch, blk.h * punch, blk.d * punch);
+    tmpMat4.compose(tmpPos, tmpQuat, tmpScale);
+    im.setMatrixAt(blk.instIdx, tmpMat4);
+    computeInstanceColor(blk, tmpCol);
+    im.setColorAt(blk.instIdx, tmpCol);
+    im.instanceMatrix.needsUpdate = true;
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
   }
 
   function addBlock(spec: MineBlockSpec, record = true): VeinBlock {
-    const w = spec.w ?? 1.1;
-    const h = spec.h ?? 1.1;
-    const d = spec.d ?? 1.1;
-    const defaultHp =
-      spec.kind === 'crystal' ? 75 : spec.kind === 'gold' ? 65 : spec.kind === 'stalactite' ? 35 : 50;
-    const maxHp = spec.hp ?? defaultHp;
+    if (record) initialSpecs.push({ ...spec });
+
+    const w = spec.w ?? 0.56;
+    const h = spec.h ?? 0.56;
+    const d = spec.d ?? 0.56;
+    const defaultHp = spec.kind === 'stalactite' ? 28 : spec.kind === 'crystal' ? 46 : spec.kind === 'gold' ? 52 : 34;
+    const hp = spec.hp ?? defaultHp;
+    const slot = counts[spec.kind];
+    if (slot >= MAX_INSTANCES) {
+      throw new Error(`vein-field: exceeded ${MAX_INSTANCES} ${spec.kind} instances`);
+    }
+    counts[spec.kind] = slot + 1;
+
+    const minX = spec.x - w * 0.5;
+    const maxX = spec.x + w * 0.5;
+    const minY = spec.y - h * 0.5;
+    const maxY = spec.y + h * 0.5;
+    const minZ = spec.z - d * 0.5;
+    const maxZ = spec.z + d * 0.5;
     const id = nextId++;
-
-    const geo =
-      spec.kind === 'stalactite'
-        ? new THREE.ConeGeometry(w * 0.48, h, 7).rotateX(Math.PI)
-        : spec.kind === 'crystal'
-          ? bevelBox(w, h, d, 0.08)
-          : bevelBox(w, h, d, 0.04);
-
-    const mesh = new THREE.Mesh(geo, matFor(spec.kind, 0));
-    mesh.position.set(spec.x, spec.y, spec.z);
-    if (spec.kind === 'crystal') mesh.rotation.set((id % 3) * 0.14 - 0.14, (id % 5) * 0.25, ((id >> 1) % 3) * 0.12 - 0.12);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    root.add(mesh);
-
     const box = ctx.physics.addBox(
-      [spec.x - w * 0.5, spec.y - h * 0.5, spec.z - d * 0.5],
-      [spec.x + w * 0.5, spec.y + h * 0.5, spec.z + d * 0.5],
-      {
-        surface: SURFACE_BY_KIND[spec.kind],
-        tag: `vb:blk:${id}`,
-        noNav: false,
-      }
+      [minX, minY, minZ],
+      [maxX, maxY, maxZ],
+      { surface: SURFACE_BY_KIND[spec.kind], tag: `vb:blk:${id}` },
     );
 
+    const h1 = hash3(spec.x * 3.1, spec.y * 5.7, spec.z * 7.3 + (spec.seed ?? id));
+    const h2 = hash3(spec.z * 4.3, spec.x * 2.9, spec.y * 6.1);
+    const crystalScale = spec.kind === 'crystal' ? 0.92 + h2 * 0.22 : 1.0;
+    const tiltAmp = spec.kind === 'crystal' ? 0.72 : 0.24;
     const blk: VeinBlock = {
       id,
       kind: spec.kind,
       x: spec.x,
       y: spec.y,
       z: spec.z,
-      w,
-      h,
-      d,
-      hp: maxHp,
-      maxHp,
+      w: w * crystalScale,
+      h: h * crystalScale,
+      d: d * crystalScale,
+      hp,
+      maxHp: hp,
       tier: 0,
+      heat: 0,
+      flash: 0,
+      rotY: h1 * Math.PI * 2,
+      tiltX: (h2 - 0.5) * tiltAmp,
+      tiltZ: (h1 - 0.5) * tiltAmp,
+      instIdx: slot,
       alive: true,
-      mesh,
       box,
     };
 
+    batches[spec.kind].count = counts[spec.kind];
+    byKind[spec.kind].push(blk);
+    syncBlockInstance(blk);
+
     blocks.push(blk);
     blockByBox.set(box, blk);
-    if (record) initialSpecs.push({ ...spec, hp: maxHp });
     stats.totalBlocks++;
     stats.remainingBlocks++;
     return blk;
   }
 
   function spawnOreBurst(pos: THREE.Vector3, kind: VeinBlockKind, count: number): void {
-    const value = kind === 'crystal' ? 3 : kind === 'gold' ? 2 : 1;
     const geo = kind === 'crystal' ? oreGeoCrystal : oreGeoRock;
     const mat = kind === 'crystal' ? oreMatCrystal : kind === 'gold' ? oreMatGold : oreMatRock;
+    const val = kind === 'crystal' ? 10 : kind === 'gold' ? 7 : 2;
     for (let i = 0; i < count; i++) {
-      if (pickups.length >= 64) {
-        const old = pickups.shift()!;
-        root.remove(old.mesh);
-      }
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.copy(pos);
-      root.add(mesh);
-      const ang = Math.random() * Math.PI * 2;
-      const spd = 2.0 + Math.random() * 3.0;
+      const m = new THREE.Mesh(geo, mat);
+      m.position.copy(pos);
+      m.castShadow = true;
+      root.add(m);
+      const a = (i / Math.max(1, count)) * Math.PI * 2 + Math.random() * 0.8;
+      const spd = 2.2 + Math.random() * 2.8;
       pickups.push({
         kind,
-        value,
-        mesh,
-        pos: mesh.position,
-        vel: new THREE.Vector3(Math.cos(ang) * spd, 2.5 + Math.random() * 2.5, Math.sin(ang) * spd),
+        value: val,
+        mesh: m,
+        pos: m.position,
+        vel: new THREE.Vector3(Math.cos(a) * spd, 3.6 + Math.random() * 2.6, Math.sin(a) * spd),
         age: 0,
       });
     }
   }
 
   function spawnCrystalShards(pos: THREE.Vector3, count: number): void {
-    const aliveEnemies = ctx.enemies.list.filter((e) => e.alive);
-    if (!aliveEnemies.length || count <= 0) return;
-    for (let i = 0; i < count; i++) {
-      if (shards.length >= 48) {
-        const old = shards.shift()!;
-        root.remove(old.mesh);
-      }
-      const mesh = new THREE.Mesh(shardGeo, shardMat);
-      mesh.position.copy(pos).add(tmpV1.set((Math.random() - 0.5) * 0.4, 0.3, (Math.random() - 0.5) * 0.4));
-      root.add(mesh);
-      const target = aliveEnemies[i % aliveEnemies.length];
-      tmpDir.copy(target.pos).add(tmpV2.set(0, 0.9, 0)).sub(mesh.position).normalize();
-      tmpDir.y += 0.35;
-      tmpDir.normalize();
+    const n = Math.min(10, count);
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.Mesh(shardGeo, shardMat);
+      m.position.copy(pos);
+      root.add(m);
+      const a = (i / Math.max(1, n)) * Math.PI * 2;
       shards.push({
-        mesh,
-        pos: mesh.position,
-        vel: tmpDir.clone().multiplyScalar(15),
-        life: 1.6,
-        damage: 16,
+        mesh: m,
+        pos: m.position,
+        vel: new THREE.Vector3(Math.cos(a) * 11, 3 + Math.random() * 3, Math.sin(a) * 11),
+        life: 2.2,
+        damage: 24 + relicProvider('shard_burst') * 8,
       });
       stats.shardsFired++;
+    }
+  }
+
+  function heatNeighbors(center: THREE.Vector3, radius: number, amount: number): void {
+    for (let i = 0; i < blocks.length; i++) {
+      const nb = blocks[i];
+      if (!nb.alive) continue;
+      const dist = Math.hypot(nb.x - center.x, nb.y - center.y, nb.z - center.z);
+      if (dist <= radius) {
+        const boost = amount * (1 - dist / (radius * 1.15));
+        if (boost > 0.02) {
+          nb.heat = Math.min(1, Math.max(nb.heat, boost));
+          syncBlockInstance(nb);
+        }
+      }
     }
   }
 
@@ -302,7 +486,7 @@ export function createVeinField(ctx: GameContext): VeinFieldController {
     if (!blk.alive) return;
     blk.alive = false;
     blk.hp = 0;
-    blk.mesh.visible = false;
+    syncBlockInstance(blk);
     ctx.physics.removeBox(blk.box);
     blockByBox.delete(blk.box);
     stats.brokenBlocks++;
@@ -313,21 +497,45 @@ export function createVeinField(ctx: GameContext): VeinFieldController {
     tmpV1.set(blk.x, blk.y, blk.z);
     if (blk.kind === 'stalactite') {
       stats.stalactitesDropped++;
-      const dropMesh = new THREE.Mesh(blk.mesh.geometry, stalactiteMats[1]);
+      const dropMesh = new THREE.Mesh(stalactiteGeo, stalactiteMat);
+      dropMesh.scale.set(blk.w, blk.h, blk.d);
       dropMesh.position.copy(tmpV1);
+      dropMesh.castShadow = true;
       root.add(dropMesh);
       falling.push({ mesh: dropMesh, pos: dropMesh.position, vy: -2.5, life: 2.0 });
     } else {
-      const oreCount = blk.kind === 'crystal' ? 3 : blk.kind === 'gold' ? 3 : 1;
+      const oreCount = blk.kind === 'crystal' ? 2 : blk.kind === 'gold' ? 2 : 1;
       spawnOreBurst(tmpV1, blk.kind, oreCount);
     }
 
-    const col = blk.kind === 'crystal' ? 0x22d3ee : blk.kind === 'gold' ? 0xfbbf24 : 0x64748b;
-    ctx.fx.debris?.(hitPoint, tmpDir.copy(dir).negate(), { count: 7, color: col, size: 0.14 });
-    ctx.fx.sparks?.(hitPoint, tmpDir.copy(dir).negate(), {
-      count: blk.kind === 'rock' ? 6 : 12,
-      color: blk.kind === 'crystal' ? 0x67e8f9 : 0xffb347,
+    const col = blk.kind === 'crystal' ? 0x38bdf8 : blk.kind === 'gold' ? 0xfbbf24 : 0x64748b;
+    tmpHitNorm.copy(dir).negate().normalize();
+    ctx.fx.debris(hitPoint, {
+      color: col,
+      count: blk.kind === 'rock' ? 9 : 13,
+      size: 0.11,
+      speed: 6.5,
+      normal: tmpHitNorm,
+      spread: 0.85,
     });
+    ctx.fx.sparks(hitPoint, tmpHitNorm, blk.kind === 'rock' ? 8 : 15);
+    ctx.fx.dust(
+      hitPoint,
+      tmpHitNorm,
+      blk.kind === 'rock' ? 0.72 : 0.9,
+      blk.kind === 'crystal' ? 0.35 : 0.45,
+      blk.kind === 'crystal' ? 0.85 : 0.42,
+      blk.kind === 'crystal' ? 0.98 : 0.38,
+    );
+    ctx.render.lightPool?.flash?.(
+      hitPoint,
+      blk.kind === 'crystal' ? 0x38bdf8 : 0xffaa44,
+      blk.kind === 'rock' ? 8 : 15,
+      8,
+      0.16,
+    );
+
+    heatNeighbors(tmpV1, Math.max(blk.w, blk.h, blk.d) * 2.1, 0.72);
     ctx.events.emit('vb:blockBroken', { kind: blk.kind, pos: tmpV1.clone(), totalBroken: stats.brokenBlocks });
 
     if (!opts?.noProc) {
@@ -337,13 +545,14 @@ export function createVeinField(ctx: GameContext): VeinFieldController {
       if (totalShards > 0) spawnCrystalShards(tmpV1, totalShards);
 
       const chainStacks = relicProvider('resonant_chain');
-      const rChain = opts?.chainRadius ?? (chainStacks > 0 ? 2.2 : 0);
+      const rChain = opts?.chainRadius ?? (chainStacks > 0 ? 1.85 : 0);
       if (rChain > 0) {
-        for (const nb of blocks) {
+        for (let i = 0; i < blocks.length; i++) {
+          const nb = blocks[i];
           if (!nb.alive || nb === blk) continue;
           const dist = Math.hypot(nb.x - blk.x, nb.y - blk.y, nb.z - blk.z);
           if (dist <= rChain) {
-            damageBlock(nb, 38 * Math.max(1, chainStacks), tmpV2.set(nb.x, nb.y, nb.z), dir, { noProc: true });
+            damageBlock(nb, 34 * Math.max(1, chainStacks), tmpV2.set(nb.x, nb.y, nb.z), dir, { noProc: true });
           }
         }
       }
@@ -355,7 +564,7 @@ export function createVeinField(ctx: GameContext): VeinFieldController {
     dmg: number,
     hitPoint: THREE.Vector3,
     dir: THREE.Vector3,
-    opts?: HitBlockOptions
+    opts?: HitBlockOptions,
   ): boolean {
     if (!blk.alive) return false;
     const mult = 1 + relicProvider('thermal_overdrive') * 0.45;
@@ -365,15 +574,23 @@ export function createVeinField(ctx: GameContext): VeinFieldController {
       return true;
     }
     const ratio = blk.hp / blk.maxHp;
-    const nextTier = ratio < 0.38 ? 2 : ratio < 0.72 ? 1 : 0;
-    if (nextTier !== blk.tier) {
-      blk.tier = nextTier;
-      blk.mesh.material = matFor(blk.kind, nextTier);
-    }
-    ctx.fx.sparks?.(hitPoint, tmpDir.copy(dir).negate(), {
-      count: 4,
-      color: blk.kind === 'crystal' ? 0x67e8f9 : 0xfbbf24,
+    blk.tier = ratio < 0.38 ? 2 : ratio < 0.72 ? 1 : 0;
+    blk.heat = Math.min(1, blk.heat + 0.48);
+    blk.flash = 1.0;
+    dirtyVisual = true;
+    syncBlockInstance(blk);
+
+    tmpHitNorm.copy(dir).negate().normalize();
+    ctx.fx.sparks(hitPoint, tmpHitNorm, 5);
+    ctx.fx.debris(hitPoint, {
+      color: blk.kind === 'crystal' ? 0x67e8f9 : blk.kind === 'gold' ? 0xfbbf24 : 0x64748b,
+      count: 3,
+      size: 0.08,
+      speed: 4.5,
+      normal: tmpHitNorm,
+      spread: 0.7,
     });
+    ctx.render.lightPool?.flash?.(hitPoint, blk.kind === 'crystal' ? 0x38bdf8 : 0xff9f43, 6, 5, 0.08);
     return false;
   }
 
@@ -382,7 +599,7 @@ export function createVeinField(ctx: GameContext): VeinFieldController {
     dmg: number,
     hitPoint: THREE.Vector3,
     dir: THREE.Vector3,
-    opts?: HitBlockOptions
+    opts?: HitBlockOptions,
   ): boolean {
     if (!box) return false;
     const blk = blockByBox.get(box);
@@ -405,15 +622,27 @@ export function createVeinField(ctx: GameContext): VeinFieldController {
         if (damageBlock(blk, blk.maxHp + 10, tmpV1, tmpDir, { noProc: true })) broken++;
         continue;
       }
-      if (dist <= effRadius) {
-        const falloff = 1 - (dist / effRadius) * 0.45;
+      const cragJitter = 0.86 + hash3(blk.x * 2, blk.y * 2, blk.z * 2) * 0.28;
+      if (dist <= effRadius * cragJitter) {
+        const falloff = Math.max(0.25, 1 - (dist / (effRadius * 1.15)) * 0.55);
         tmpV1.set(blk.x, blk.y, blk.z);
-        tmpDir.copy(tmpV1).sub(center).normalize();
-        if (damageBlock(blk, baseDmg * falloff, tmpV1, tmpDir, { chainRadius: chainStacks > 0 ? 2.2 : 0 })) broken++;
+        tmpDir.copy(tmpV1).sub(center);
+        if (tmpDir.lengthSq() < 1e-6) tmpDir.set(0, 1, 0);
+        else tmpDir.normalize();
+        if (damageBlock(blk, baseDmg * falloff, tmpV1, tmpDir, { chainRadius: chainStacks > 0 ? 1.8 : 0 })) broken++;
+      } else if (dist <= effRadius * 1.45) {
+        blk.heat = Math.min(1, blk.heat + 0.78);
+        dirtyVisual = true;
+        syncBlockInstance(blk);
       }
     }
 
-    ctx.fx.explosion?.(center, { radius: effRadius, color: 0xf59e0b });
+    const boomScale = Math.max(0.85, Math.min(2.2, effRadius * 0.45));
+    ctx.fx.explosion(center, boomScale);
+    ctx.fx.debris(center, { color: 0xf59e0b, count: 16, size: 0.14, speed: 8.5, normal: UP, spread: 1.0 });
+    ctx.fx.dust(center, UP, 1.5, 0.48, 0.44, 0.4);
+    ctx.render.lightPool?.flash?.(center, 0xff9233, 28, 16, 0.35);
+    ctx.events.emit('vb:cameraShake', { trauma: 0.48 });
     return broken;
   }
 
@@ -423,7 +652,7 @@ export function createVeinField(ctx: GameContext): VeinFieldController {
     hitPoint: THREE.Vector3,
     hitBox: CollisionBox | null | undefined,
     dt: number,
-    dmgPerSec: number
+    dmgPerSec: number,
   ): RefractBeamSegment[] {
     const segments: RefractBeamSegment[] = [];
     const hitBlk = hitBox ? blockByBox.get(hitBox) || null : null;
@@ -433,7 +662,6 @@ export function createVeinField(ctx: GameContext): VeinFieldController {
       damageBlock(hitBlk, dmgPerSec * dt, hitPoint, dir);
 
       if (isCrystal) {
-        // 3-way prism refraction onto nearby enemies or adjacent mineral blocks
         const targets: Array<{ pos: THREE.Vector3; enemyIdx: number; blockIdx: number }> = [];
         for (let i = 0; i < ctx.enemies.list.length && targets.length < 3; i++) {
           const e = ctx.enemies.list[i];
@@ -445,7 +673,7 @@ export function createVeinField(ctx: GameContext): VeinFieldController {
           const b = blocks[j];
           if (!b.alive || b === hitBlk) continue;
           const bp = new THREE.Vector3(b.x, b.y, b.z);
-          if (bp.distanceTo(hitPoint) <= 6.5) targets.push({ pos: bp, enemyIdx: -1, blockIdx: j });
+          if (bp.distanceTo(hitPoint) <= 4.5) targets.push({ pos: bp, enemyIdx: -1, blockIdx: j });
         }
         for (const tgt of targets) {
           segments.push({ from: hitPoint.clone(), to: tgt.pos });
@@ -466,6 +694,20 @@ export function createVeinField(ctx: GameContext): VeinFieldController {
   }
 
   function update(dt: number): void {
+    // 0) Decay molten rim heat & punch flash across live voxels without GC
+    if (dirtyVisual) {
+      let anyWarm = false;
+      for (let i = 0; i < blocks.length; i++) {
+        const blk = blocks[i];
+        if (!blk.alive || (blk.heat <= 0.005 && blk.flash <= 0.005)) continue;
+        blk.heat = Math.max(0, blk.heat - dt * 0.55);
+        blk.flash = Math.max(0, blk.flash - dt * 7.5);
+        syncBlockInstance(blk);
+        if (blk.heat > 0.005 || blk.flash > 0.005) anyWarm = true;
+      }
+      dirtyVisual = anyWarm;
+    }
+
     // 1) Falling stalactite impacts
     for (let i = falling.length - 1; i >= 0; i--) {
       const f = falling[i];
@@ -473,7 +715,10 @@ export function createVeinField(ctx: GameContext): VeinFieldController {
       f.pos.y += f.vy * dt;
       f.life -= dt;
       if (f.pos.y <= 0.35 || f.life <= 0) {
-        ctx.fx.explosion?.(f.pos, { radius: 2.6, color: 0x94a3b8 });
+        ctx.fx.explosion(f.pos, 1.3);
+        ctx.fx.debris(f.pos, { color: 0x94a3b8, count: 14, size: 0.16, speed: 7.5, normal: UP, spread: 0.9 });
+        ctx.fx.dust(f.pos, UP, 1.4, 0.45, 0.45, 0.48);
+        ctx.render.lightPool?.flash?.(f.pos, 0xffaa44, 18, 12, 0.25);
         ctx.combat.explode(f.pos, 3.8, 85, 'stalactite');
         ctx.events.emit('impact', { point: f.pos.clone(), surface: 'concrete', from: 'player' });
         root.remove(f.mesh);
@@ -542,7 +787,7 @@ export function createVeinField(ctx: GameContext): VeinFieldController {
         if (bestDist < 0.95) {
           tmpDir.copy(sh.vel).normalize();
           nearest.damage(sh.damage, sh.pos.clone(), tmpDir, 'weak');
-          ctx.fx.sparks?.(sh.pos, tmpDir.clone().negate(), { count: 6, color: 0x67e8f9 });
+          ctx.fx.sparks(sh.pos, tmpDir.clone().negate(), 6);
           root.remove(sh.mesh);
           shards.splice(i, 1);
           continue;
@@ -560,7 +805,6 @@ export function createVeinField(ctx: GameContext): VeinFieldController {
   function reset(): void {
     for (const blk of blocks) {
       if (blk.alive) ctx.physics.removeBox(blk.box);
-      root.remove(blk.mesh);
     }
     for (const f of falling) root.remove(f.mesh);
     for (const p of pickups) root.remove(p.mesh);
@@ -570,6 +814,17 @@ export function createVeinField(ctx: GameContext): VeinFieldController {
     falling.length = 0;
     pickups.length = 0;
     shards.length = 0;
+    counts.rock = 0;
+    counts.gold = 0;
+    counts.crystal = 0;
+    counts.stalactite = 0;
+    byKind.rock.length = 0;
+    byKind.gold.length = 0;
+    byKind.crystal.length = 0;
+    byKind.stalactite.length = 0;
+    for (const k of ['rock', 'gold', 'crystal', 'stalactite'] as VeinBlockKind[]) {
+      batches[k].count = 0;
+    }
 
     stats.totalBlocks = 0;
     stats.brokenBlocks = 0;
@@ -579,6 +834,7 @@ export function createVeinField(ctx: GameContext): VeinFieldController {
     stats.goldBroken = 0;
     stats.stalactitesDropped = 0;
     stats.shardsFired = 0;
+    dirtyVisual = false;
 
     for (const spec of initialSpecs) addBlock(spec, false);
     ctx.physics.build();

@@ -1,19 +1,18 @@
 /**
  * 3-Weapon Differentiated Mining Arsenal:
- *  [1] PULSE JACKHAMMER (rapid hitscan chipping + core exposure)
- *  [2] SEISMIC CANNON (sphere crater collapse + stalactite drops + blast impulse)
+ *  [1] PULSE JACKHAMMER (rapid hitscan chipping + reciprocating chisel piston)
+ *  [2] SEISMIC CANNON (sphere crater collapse + stalactite drops + HDR blast explosion)
  *  [3] PLASMA CUTTER (continuous molten carving beam + 3-way crystal refraction rays)
  *
  * 三把差异化采矿武器视图模型与实弹/激光系统（1 凿岩机 / 2 震荡重炮 / 3 聚能切割钻束，R 主动散热）。
  */
 
 import * as THREE from 'three';
-import { LAYER_VIEW } from '../../../engine/core/config.js';
-import { bevelBox } from '../../../engine/core/geometry.js';
 import type { GameContext, ShowcaseResult, WeaponModule } from '../../../engine/core/types.js';
 import { createSpring, stepSpring } from '../../../engine/procedural/cad-core.js';
 import type { QuarryCavernLevel } from '../level/quarry-cavern.js';
 import type { RefractBeamSegment } from '../mining/vein-field.js';
+import { buildMiningWeaponRigs } from './weapon-models.js';
 
 export interface MiningWeaponSpec {
   id: 'jackhammer' | 'cannon' | 'plasma';
@@ -45,79 +44,18 @@ const tmpMuzzleWorld = new THREE.Vector3();
 const tmpMid = new THREE.Vector3();
 const tmpUp = new THREE.Vector3(0, 1, 0);
 const tmpQuat = new THREE.Quaternion();
-
-function setMeshOnLayerView(obj: THREE.Object3D): void {
-  obj.traverse((child) => {
-    child.layers.set(LAYER_VIEW);
-  });
-}
-
-function buildWeaponViewmodels(ctx: GameContext): THREE.Group[] {
-  const matDark = ctx.mats.get('gunmetal');
-  const matBlack = ctx.mats.get('anodized_black');
-  const matYellow = ctx.mats.get('paint_yellow');
-  const matOrange = ctx.mats.get('paint_orange');
-  const matAmberGlow = ctx.mats.emissive(0xffb347, 7);
-  const matCyanGlow = ctx.mats.emissive(0x22d3ee, 9);
-
-  const addPart = (
-    parent: THREE.Group,
-    mat: THREE.Material,
-    w: number,
-    h: number,
-    d: number,
-    x: number,
-    y: number,
-    z: number
-  ): THREE.Mesh => {
-    const m = new THREE.Mesh(bevelBox(w, h, d, 0.008), mat);
-    m.position.set(x, y, z);
-    parent.add(m);
-    return m;
-  };
-
-  // [1] Pulse Jackhammer (sleek industrial yellow/gunmetal drill rifle with venting ribs & grip)
-  const g1 = new THREE.Group();
-  addPart(g1, matBlack, 0.075, 0.09, 0.46, 0, 0, 0);
-  addPart(g1, matYellow, 0.088, 0.048, 0.3, 0, 0.036, -0.04);
-  addPart(g1, matDark, 0.044, 0.044, 0.28, 0, 0.014, -0.34);
-  addPart(g1, matBlack, 0.054, 0.095, 0.048, 0, -0.078, 0.1);
-  for (let r = 0; r < 4; r++) addPart(g1, matAmberGlow, 0.094, 0.018, 0.024, 0, 0.045, -0.06 - r * 0.055);
-  addPart(g1, matCyanGlow, 0.024, 0.024, 0.04, 0, 0.014, -0.49);
-  setMeshOnLayerView(g1);
-
-  // [2] Seismic Cannon (bulky wide-bore twin-piston orange cannon with blast shroud)
-  const g2 = new THREE.Group();
-  addPart(g2, matDark, 0.132, 0.125, 0.48, 0, -0.01, -0.02);
-  addPart(g2, matOrange, 0.15, 0.064, 0.36, 0, 0.042, -0.08);
-  addPart(g2, matBlack, 0.086, 0.086, 0.24, 0, 0.014, -0.34);
-  addPart(g2, matDark, 0.04, 0.04, 0.28, -0.072, 0.01, -0.22);
-  addPart(g2, matDark, 0.04, 0.04, 0.28, 0.072, 0.01, -0.22);
-  addPart(g2, matAmberGlow, 0.098, 0.028, 0.18, 0, -0.042, -0.27);
-  setMeshOnLayerView(g2);
-
-  // [3] Plasma Cutter (dual cyan capacitor rails + industrial emitter head)
-  const g3 = new THREE.Group();
-  addPart(g3, matDark, 0.094, 0.082, 0.44, 0, 0, 0);
-  addPart(g3, matYellow, 0.104, 0.026, 0.16, 0, 0.042, 0.04);
-  addPart(g3, matCyanGlow, 0.022, 0.026, 0.34, -0.045, 0.02, -0.24);
-  addPart(g3, matCyanGlow, 0.022, 0.026, 0.34, 0.045, 0.02, -0.24);
-  addPart(g3, matBlack, 0.056, 0.056, 0.2, 0, 0.01, -0.31);
-  addPart(g3, matCyanGlow, 0.04, 0.04, 0.03, 0, 0.01, -0.42);
-  setMeshOnLayerView(g3);
-
-  return [g1, g2, g3];
-}
+const tmpBaseCol = new THREE.Color();
+const tmpHotCol = new THREE.Color();
 
 export function createMiningArsenal(ctx: GameContext): MiningArsenalModule {
   const viewRoot = new THREE.Group();
   viewRoot.name = 'mining-arsenal';
   ctx.scene.add(viewRoot);
 
-  const models = buildWeaponViewmodels(ctx);
-  for (let i = 0; i < models.length; i++) {
-    models[i].visible = i === 0;
-    viewRoot.add(models[i]);
+  const rigs = buildMiningWeaponRigs(ctx, true);
+  for (let i = 0; i < rigs.length; i++) {
+    rigs[i].group.visible = i === 0;
+    viewRoot.add(rigs[i].group);
   }
 
   // World-space laser beams (primary + up to 3 crystal-refracted segments)
@@ -157,6 +95,7 @@ export function createMiningArsenal(ctx: GameContext): MiningArsenalModule {
 
   const recoilSpring = createSpring(240, 22);
   const bobSpring = createSpring(160, 18);
+  const strikerSpring = createSpring(380, 18);
 
   let activeIndex = 0;
   let cooldownTimer = 0;
@@ -170,8 +109,9 @@ export function createMiningArsenal(ctx: GameContext): MiningArsenalModule {
     const next = ((idx % MINING_WEAPONS.length) + MINING_WEAPONS.length) % MINING_WEAPONS.length;
     if (next === activeIndex) return;
     activeIndex = next;
-    for (let i = 0; i < models.length; i++) models[i].visible = i === activeIndex;
+    for (let i = 0; i < rigs.length; i++) rigs[i].group.visible = i === activeIndex;
     recoilSpring.x = 0.045;
+    strikerSpring.x = 0;
     ctx.events.emit('ui:click', {});
   }
 
@@ -184,24 +124,34 @@ export function createMiningArsenal(ctx: GameContext): MiningArsenalModule {
     return (ctx.level as QuarryCavernLevel | undefined)?.veinField || null;
   }
 
+  function computeMuzzleWorld(out: THREE.Vector3): THREE.Vector3 {
+    const rig = rigs[activeIndex];
+    rig.group.updateMatrixWorld();
+    return out.copy(rig.muzzleLocal).applyMatrix4(rig.group.matrixWorld);
+  }
+
   function fireJackhammer(origin: THREE.Vector3, dir: THREE.Vector3): void {
     const spec = MINING_WEAPONS[0];
     cooldownTimer = spec.cooldown;
     heat = Math.min(1, heat + spec.heatPerShot);
-    recoilSpring.v += 1.6;
+    recoilSpring.v += 1.65;
+    strikerSpring.v -= 2.4;
     ctx.player.addRecoil(0.011, (Math.random() - 0.5) * 0.008);
     ctx.events.emit('weapon:fire', { weapon: spec.id });
 
     const overdriveMult = heat > 0.6 ? 1 + relicProvider('thermal_overdrive') * 0.45 : 1;
-    const hit = ctx.combat.playerShot(origin, dir, { damage: 20 * overdriveMult, range: spec.range });
+    const hit = ctx.combat.playerShot(origin, dir, { damage: 22 * overdriveMult, range: spec.range });
     const vein = getVeinField();
 
     if (hit && !hit.enemy && hit.box && vein) {
-      vein.hitByBox(hit.box, 26 * overdriveMult, hit.point, dir);
+      vein.hitByBox(hit.box, 30 * overdriveMult, hit.point, dir);
+    } else if (hit && !hit.enemy) {
+      ctx.fx.sparks(hit.point, hit.normal, 5);
     }
 
-    tmpMuzzleWorld.set(0.2, -0.14, -0.5).applyMatrix4(ctx.camera.matrixWorld);
-    tmpEnd.copy(hit ? hit.point : origin.clone().addScaledVector(dir, spec.range));
+    computeMuzzleWorld(tmpMuzzleWorld);
+    tmpEnd.copy(hit ? hit.point : tmpEnd.copy(origin).addScaledVector(dir, spec.range));
+    ctx.fx.muzzleFlash?.(tmpMuzzleWorld, dir, { scale: 0.75, color: 0xfde68a });
     ctx.fx.tracer?.(tmpMuzzleWorld, tmpEnd, { color: 0xfde68a });
   }
 
@@ -209,7 +159,8 @@ export function createMiningArsenal(ctx: GameContext): MiningArsenalModule {
     const spec = MINING_WEAPONS[1];
     cooldownTimer = spec.cooldown;
     heat = Math.min(1, heat + spec.heatPerShot);
-    recoilSpring.v += 4.2;
+    recoilSpring.v += 4.5;
+    strikerSpring.v += 2.2;
     ctx.player.addRecoil(0.048, (Math.random() - 0.5) * 0.014);
     ctx.player.addShake(0.45);
     ctx.events.emit('weapon:fire', { weapon: spec.id });
@@ -218,8 +169,13 @@ export function createMiningArsenal(ctx: GameContext): MiningArsenalModule {
     const hit = ctx.physics.raycast(origin, dir, spec.range);
     const blastCenter = hit ? hit.point : tmpEnd.copy(origin).addScaledVector(dir, spec.range);
 
+    computeMuzzleWorld(tmpMuzzleWorld);
+    ctx.fx.muzzleFlash?.(tmpMuzzleWorld, dir, { scale: 1.4, color: 0xff8c22 });
+    ctx.fx.tracer?.(tmpMuzzleWorld, blastCenter, { color: 0xfb923c, width: 2.2 });
+
     const vein = getVeinField();
-    if (vein) vein.blastSphere(blastCenter, 2.85, 95);
+    if (vein) vein.blastSphere(blastCenter, 2.75, 95);
+    else ctx.fx.explosion(blastCenter, 1.35);
     ctx.combat.explode(blastCenter, 4.4, 85, 'player');
   }
 
@@ -231,14 +187,14 @@ export function createMiningArsenal(ctx: GameContext): MiningArsenalModule {
     const worldHit = ctx.physics.raycast(origin, dir, spec.range);
     const enemyHit = ctx.enemies.raycast(origin, dir, worldHit ? worldHit.dist : spec.range);
 
-    tmpMuzzleWorld.set(0.22, -0.16, -0.5).applyMatrix4(ctx.camera.matrixWorld);
+    computeMuzzleWorld(tmpMuzzleWorld);
     const overdriveMult = heat > 0.6 ? 1 + relicProvider('thermal_overdrive') * 0.45 : 1;
-    const beamDps = (56 + heat * 24) * overdriveMult;
+    const beamDps = (62 + heat * 26) * overdriveMult;
 
     if (enemyHit) {
       orientCylinderBetween(primaryBeamMesh, tmpMuzzleWorld, enemyHit.point, 1.0 + heat * 0.7);
       enemyHit.enemy.damage(beamDps * dt, enemyHit.point, dir, enemyHit.part);
-      ctx.fx.sparks?.(enemyHit.point, dir.clone().negate(), { count: 2, color: 0x38bdf8 });
+      if (Math.random() < 0.45) ctx.fx.sparks(enemyHit.point, dir.clone().negate(), 3);
       for (const m of refractMeshes) m.visible = false;
       return;
     }
@@ -250,8 +206,9 @@ export function createMiningArsenal(ctx: GameContext): MiningArsenalModule {
     let refracts: RefractBeamSegment[] = [];
     if (worldHit && vein) {
       refracts = vein.carveBeam(origin, dir, worldHit.point, worldHit.box, dt, beamDps);
-      if (Math.random() < 0.35) {
-        ctx.fx.sparks?.(worldHit.point, worldHit.normal, { count: 2, color: 0xfb7185 });
+      if (Math.random() < 0.4) {
+        ctx.fx.sparks(worldHit.point, worldHit.normal, 3);
+        ctx.render.lightPool?.flash?.(worldHit.point, 0x38bdf8, 6, 4, 0.06);
       }
     }
 
@@ -308,29 +265,45 @@ export function createMiningArsenal(ctx: GameContext): MiningArsenalModule {
       overheated = false;
     }
 
-    // Viewmodel transform synced with player eye camera
+    // Viewmodel kinematics + per-weapon moving mechanics & emissive heat glow
     const kickZ = stepSpring(recoilSpring, 0, dt);
+    const strikeZ = stepSpring(strikerSpring, 0, dt);
     if (ctx.player.speed > 0.4 && ctx.player.onGround) bobPhase += dt * (ctx.player.sprinting ? 11 : 8);
     const bobOffset = stepSpring(bobSpring, Math.sin(bobPhase) * 0.008 * Math.min(1, ctx.player.speed / 4), dt);
 
     viewRoot.position.copy(ctx.camera.position);
     viewRoot.quaternion.copy(ctx.camera.quaternion);
-    const activeGroup = models[activeIndex];
-    activeGroup.position.set(0.24, -0.22 + bobOffset, -0.44 + Math.min(0.14, kickZ * 0.06));
+    const activeRig = rigs[activeIndex];
+    const sprintDrop = ctx.player.sprinting ? -0.05 : 0;
+    activeRig.group.position.set(0.21, -0.21 + bobOffset + sprintDrop, -0.37 + Math.min(0.14, kickZ * 0.06));
+    activeRig.group.rotation.x = Math.min(0.16, kickZ * 0.08) + (ctx.player.sprinting ? -0.22 : 0);
+
+    if (activeIndex === 0) {
+      activeRig.movingPart.position.z = -0.22 + Math.max(-0.07, Math.min(0.05, strikeZ * 0.04));
+    } else if (activeIndex === 1) {
+      activeRig.movingPart.position.z = -0.25 + Math.max(-0.02, Math.min(0.08, strikeZ * 0.045));
+    } else if (activeRig.spinPart) {
+      activeRig.spinPart.rotation.z += dt * (isFiring ? 16 : 2.5 + heat * 10);
+    }
+
+    tmpBaseCol.setHex(activeRig.baseColorHex);
+    tmpHotCol.setHex(activeRig.hotColorHex);
+    activeRig.heatMat.color.copy(tmpBaseCol).lerp(tmpHotCol, heat * 0.85).multiplyScalar(6.5 + heat * 6.5);
   }
 
   function reset(): void {
     activeIndex = 0;
-    for (let i = 0; i < models.length; i++) models[i].visible = i === 0;
+    for (let i = 0; i < rigs.length; i++) rigs[i].group.visible = i === 0;
     cooldownTimer = 0;
     heat = 0;
     overheated = false;
     recoilSpring.x = 0;
     recoilSpring.v = 0;
+    strikerSpring.x = 0;
+    strikerSpring.v = 0;
     hideBeams();
   }
 
-  // Deterministic QA weapon switcher
   (window as any).__vbSelectWeapon = (idx: number) => selectWeapon(idx);
 
   return {
@@ -374,12 +347,23 @@ export function createMiningArsenal(ctx: GameContext): MiningArsenalModule {
 }
 
 export function showcaseMiningArsenal(ctx: GameContext): ShowcaseResult {
-  const models = buildWeaponViewmodels(ctx);
-  for (let i = 0; i < models.length; i++) {
-    models[i].traverse((c) => c.layers.set(0));
-    models[i].position.set((i - 1) * 0.48, 1.35, 2.7);
-    models[i].rotation.y = 0.65;
-    ctx.scene.add(models[i]);
+  const fillLight = new THREE.PointLight(0xfff1dc, 14, 12, 1.2);
+  fillLight.position.set(1.4, 2.3, 4.1);
+  ctx.scene.add(fillLight);
+
+  const rigs = buildMiningWeaponRigs(ctx, false);
+  for (let i = 0; i < rigs.length; i++) {
+    rigs[i].armsGroup.visible = false;
+    rigs[i].group.position.set((i - 1) * 0.8, 1.38, 2.6);
+    rigs[i].group.rotation.y = Math.PI * 0.38;
+    rigs[i].group.scale.setScalar(1.3);
+    ctx.scene.add(rigs[i].group);
   }
-  return { cam: [0, 1.45, 3.8], target: [0, 1.35, 2.7] };
+  return {
+    cam: [0, 1.62, 4.4],
+    target: [0, 1.38, 2.6],
+    update(dt: number) {
+      if (rigs[2].spinPart) rigs[2].spinPart.rotation.z += dt * 4.5;
+    },
+  };
 }

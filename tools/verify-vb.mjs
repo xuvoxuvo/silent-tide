@@ -112,17 +112,33 @@ async function runVbSmoke(browser, baseUrl) {
     }
   });
 
-  // Switch to [1] Seismic Cannon and blast outcrop blocks!
+  // Switch to [1] Seismic Cannon and blast outcrop blocks -> position facing breach crystal wall & blast again to capture vb-05-blast-fx!
   await page.evaluate(() => window.__vbSelectWeapon?.(1));
   await page.keyboard.down('Enter');
-  await page.waitForFunction(() => (window.__vbState?.().brokenBlocks ?? 0) > 0, null, { timeout: 10000 });
+  await page.waitForFunction(() => (window.__vbState?.().brokenBlocks ?? 0) >= 3, null, { timeout: 10000 });
+  await page.keyboard.up('Enter');
+
+  // Aim at crystal breach seam & fire Seismic Cannon, capture live HDR fireball + crater FX frame-synced
+  await page.evaluate(() => {
+    if (window.__G?.player) {
+      window.__G.player.pos.set(1.2, 0, 0);
+      window.__G.player.yaw = -Math.PI / 2;
+      window.__G.player.pitch = 0.04;
+    }
+  });
+  await page.waitForTimeout(1150);
+  const beforeBlast = await page.evaluate(() => window.__vbState?.().brokenBlocks ?? 0);
+  await page.keyboard.down('Enter');
+  await page.waitForFunction((prev) => (window.__vbState?.().brokenBlocks ?? 0) > prev, beforeBlast, { timeout: 10000 });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.screenshot({ path: path.join(OUT_DIR, 'vb-05-blast-fx.png') });
   await page.keyboard.up('Enter');
 
   // Switch to [2] Plasma Cutter and carve toward breach crystal wall
   await page.evaluate(() => {
     window.__vbSelectWeapon?.(2);
     if (window.__G?.player) {
-      window.__G.player.pos.set(2.5, 0, 0);
+      window.__G.player.pos.set(2.2, 0, 0);
       window.__G.player.yaw = -Math.PI / 2;
       window.__G.player.pitch = 0.05;
     }
@@ -145,7 +161,7 @@ async function runVbSmoke(browser, baseUrl) {
     !st.audioStub &&
     st.vb?.state === 'playing' &&
     st.vb?.weaponIndex === 2 &&
-    (st.vb?.brokenBlocks ?? 0) > 0;
+    (st.vb?.brokenBlocks ?? 0) >= 5;
   console.log(
     `  [${ok ? 'PASS' : 'FAIL'}] vb-smoke       state=${st.vb?.state} w=${st.vb?.weaponIndex}(${st.vb?.weaponName}) broken=${st.vb?.brokenBlocks} crystal=${st.vb?.shardsFired} audioStub=${st.audioStub} err=${errs}`
   );

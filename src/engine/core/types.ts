@@ -370,10 +370,21 @@ export interface FxModule {
   muzzleFlash(...args: any[]): void;
   tracer(...args: any[]): void;
   impact(...args: any[]): void;
-  sparks(...args: any[]): void;
+  sparks(pos: THREE.Vector3, normal?: THREE.Vector3, count?: number): void;
   smoke(...args: any[]): void;
-  explosion(...args: any[]): void;
-  debris(...args: any[]): void;
+  explosion(pos: THREE.Vector3, size?: number): void;
+  debris(
+    pos: THREE.Vector3,
+    opts?: {
+      color?: THREE.ColorRepresentation | [number, number, number];
+      mat?: string | THREE.MeshStandardMaterial;
+      size?: number;
+      speed?: number;
+      count?: number;
+      normal?: THREE.Vector3;
+      spread?: number;
+    },
+  ): void;
   shell(...args: any[]): void;
   decal(...args: any[]): void;
   dust(...args: any[]): void;
