@@ -4,7 +4,7 @@
  */
 
 import * as THREE from 'three';
-import { c_ } from './audio/index.js';
+import { createAudio } from './audio/index.js';
 import { createBackdrop, showcase as showcaseBackdrop } from './backdrop/index.js';
 import { createCombat } from './combat/index.js';
 import { PLAYER_DIMS, pickQuality } from './core/config.js';
@@ -13,7 +13,7 @@ import { makeMesh } from './core/geometry.js';
 import { createRng } from './core/rng.js';
 import { STUBS } from './core/stubs.js';
 import type { GameContext, InputModule, PlayerModule, ShowcaseResult } from './core/types.js';
-import { Em, VC } from './enemies/index.js';
+import { createEnemies, showcase as showcaseEnemies } from './enemies/index.js';
 import { createFx, showcase as showcaseFx } from './fx/index.js';
 import { createGame } from './game/index.js';
 import { createGround, showcase as showcaseGround } from './ground/index.js';
@@ -25,7 +25,7 @@ import { createPlayer } from './player/index.js';
 import { createProps, showcase as showcaseProps } from './props/index.js';
 import { createRenderer, showcase as showcaseRender } from './render/index.js';
 import { createHud } from './ui/hud.js';
-import { PC, dm } from './weapon/index.js';
+import { createWeapon, showcase as showcaseWeapon } from './weapon/index.js';
 
 declare global {
   interface Window {
@@ -50,8 +50,8 @@ const SHOWCASES: Record<string, ShowcaseEntry> = {
   backdrop: { create: createBackdrop, showcase: showcaseBackdrop },
   ground: { create: createGround, showcase: showcaseGround },
   fx: { create: createFx, showcase: showcaseFx },
-  weapon: { create: dm, showcase: PC },
-  enemies: { create: Em, showcase: VC },
+  weapon: { create: createWeapon, showcase: showcaseWeapon },
+  enemies: { create: createEnemies, showcase: showcaseEnemies },
   props: { create: createProps, showcase: showcaseProps },
   render: { create: createRenderer, showcase: showcaseRender },
 };
@@ -235,13 +235,13 @@ async function boot(): Promise<void> {
     ctx.physics.build();
     await setBootStep('Loading tracers and smoke', 0.66);
     await mountModule('fx', 'fx', () => createFx(ctx));
-    await mountModule('audio', 'audio', () => (params.noaudio ? STUBS.audio() : (c_(ctx) as unknown as Promise<typeof ctx.audio>)));
+    await mountModule('audio', 'audio', () => (params.noaudio ? STUBS.audio() : createAudio(ctx)));
     ctx.player = createPlayer(ctx);
     ctx.combat = createCombat(ctx);
     await setBootStep('Checking the rifle', 0.74);
-    await mountModule('weapon', 'weapon', () => dm(ctx));
+    await mountModule('weapon', 'weapon', () => createWeapon(ctx));
     await setBootStep('Waking the Harbormaster', 0.82);
-    await mountModule('enemies', 'enemies', () => Em(ctx));
+    await mountModule('enemies', 'enemies', () => createEnemies(ctx));
     await mountModule('hud', 'hud', () => createHud(ctx));
     ctx.game = createGame(ctx);
   }

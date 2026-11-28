@@ -1,7 +1,7 @@
 # Vein Breaker（Saltline 拆分内核）技术架构说明
 
 > 本文面向学习与后续阶段二改造，对照当前 `src/` 下的实际模块化代码编写。
-> 核心引擎锁定 `three@0.180.0`，构建工具为 `Vite` + `TypeScript`（核心渲染与生成子系统已重构为 strict `.ts` 模块）。
+> 核心引擎锁定 `three@0.180.0`，构建工具为 `Vite` + `TypeScript`（`strict: true, allowJs: false`，`src/` 下全部 60 个源码模块均已完成 Strict `.ts` 化，含 0 个 `.js` 遗留，并将武器/敌人/音频的通用引擎内核与 `assets/` 硬编码资产解耦）。
 >
 > **交互式图解与 GitHub Pages 站点（推荐）**：打开 [docs/index.html](index.html)（支持 GitHub Pages `/docs` 发布及 `file://` 离线查看），下设三篇深度报告：[01 渲染与高完成度秘诀](reports/rendering-polish.html)、[02 零外部资产模型与声音揭秘](reports/procedural-assets.html)、[03 工程与 TS 迁移决策 Q&A](reports/engineering-qa.html)。
 >
@@ -15,7 +15,7 @@
 
 ### 1.1 `ctx` 上下文（全局挂载为 `window.__G`）
 
-由 [src/main.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/main.js) 的启动函数 `QC()` 创建并逐步注入以下字段：
+由 [src/main.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/main.ts) 的启动函数 `boot()` 创建并逐步注入以下字段：
 
 | 字段 | 来源模块 | 说明 |
 |---|---|---|
@@ -23,22 +23,22 @@
 | `params` | `URLSearchParams` | 启动 URL 参数（`seed`/`dt`/`q`/`show`/`shot`/`cam`/`bench`/`noaudio`/`autostart`/`noweapon`） |
 | `events` | [src/core/events.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/core/events.ts) | 同步事件总线（`on` / `off` / `emit`） |
 | `rng` | [src/core/rng.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/core/rng.ts) | 确定性 Mulberry32 PRNG（默认种子 `4207`） |
-| `time` | [src/main.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/main.js) | `{ t, dt, frame, real }` |
+| `time` | [src/main.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/main.ts) | `{ t, dt, frame, real }` |
 | `quality` | [src/core/config.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/core/config.ts) | 当前画质档位对象（`test`/`low`/`medium`/`high`/`ultra`） |
 | `render` / `renderer` / `scene` / `camera` / `viewCamera` | [src/render/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/render/index.ts) | HDR 渲染管线与双相机（世界 + 视图模型） |
 | `mats` | [src/mats/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/mats/index.ts) | 程序化 PBR 材质库、贴花/标签与湿润 uniform |
-| `physics` | [src/physics/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/physics/index.js) | 空间哈希 AABB 碰撞与射线检测 |
+| `physics` | [src/physics/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/physics/index.ts) | 空间哈希 AABB 碰撞、导航网格（`nav-grid.ts`）与射线检测 |
 | `props` | [src/props/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/props/index.ts) | 程序化道具几何工厂（36 类工业结构/货运/机械） |
 | `level` | [src/level/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/level/index.ts) | 关卡布置、室内区域 `interiorBoxes`、目标点、撤离区 |
-| `backdrop` / `ground` / `fx` | `backdrop` / `ground` / `fx` | 远景剪影、湿沥青/海面/水洼反射、粒子特效 |
-| `audio` | [src/audio/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/audio/index.js) | 5 总线 WebAudio 合成器与 5 层动态音乐 |
-| `input` | [src/input/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/input/index.js) | 键鼠（Pointer Lock）/ 手柄 / 触屏输入 |
-| `player` / `combat` / `weapon` / `enemies` | `player` / `combat` / `weapon` / `enemies` | FPS 运动、射线伤害结算、武器视图模型、敌人 AI |
-| `hud` / `game` | `ui/hud.js` / `game/index.js` | HUD 界面控制与游戏主状态机 |
+| `backdrop` / `ground` / `fx` | `backdrop/*.ts` / `ground/*.ts` / `fx/*.ts` | 远景剪影、湿沥青/海面/水洼反射、粒子特效 |
+| `audio` | [src/audio/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/audio/index.ts) | 可复用 DSP 内核（`dsp-core.ts`）+ 5 总线 WebAudio 混音与 `assets/saltline-{sfx,music}.ts` |
+| `input` | [src/input/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/input/index.ts) | 键鼠（Pointer Lock）/ 手柄（`bindings.ts`）/ 触屏摇杆（`touch-overlay.ts`） |
+| `player` / `combat` / `weapon` / `enemies` | `player/index.ts` / `combat/index.ts` / `weapon/*.ts` / `enemies/*.ts` | FPS 运动、射线伤害结算、CAD 武器内核+弹簧姿态（`weapon/cad-core.ts` + `assets/pac9-rifle.ts`）、骨骼/IK 内核+AI（`enemies/rig-core.ts` + `assets/saltline-units.ts`） |
+| `hud` / `game` | [src/ui/hud.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/ui/hud.ts) / [src/game/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/game/index.ts) | HUD 界面控制与游戏主状态机（`mission-config.ts`） |
 
 ### 1.2 异步启动顺序与降级桩（`STUBS`）
 
-启动过程通过 `Nr(msg, progress)` 驱动 `#boot` 进度条，并通过包装器 `r(name, label, factory, required)` 加载每个模块：若非核心模块加载失败（或处于 `?show=` 单模块展台模式），会自动回退到 [src/core/stubs.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/core/stubs.js) 中的 `STUBS`（`dr`），保证整个系统不崩溃。
+启动过程通过 `setBootStep(msg, progress)` 驱动 `#boot` 进度条，并通过包装器 `mountModule(key, label, factory, required)` 加载每个模块：若非核心模块加载失败（或处于 `?show=` 单模块展台模式），会自动回退到 [src/core/stubs.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/core/stubs.ts) 中的 `STUBS`（`dr`），保证整个系统不崩溃。
 
 ```mermaid
 flowchart LR
@@ -124,31 +124,29 @@ flowchart TB
 
 ## 4. 程序化 3D 建模与骨骼动画
 
-- **几何批处理（[src/core/geometry.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/core/geometry.js)）**：提供倒角盒（`bevelBox`）、车削柱体（`latheCyl`）、路径管道（`tubePath`）以及核心合并器 `mergeGeometries`（自动补全法线/UV、支持多材质分组与顶点色），将大量细碎零件合并为极少 draw call。
-- **武器（[src/weapon/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/weapon/index.js)）**：
-  - 程序化拼装 PAC-9 步枪（约 53,136 三角面 / 13 个网格部件），含独立枪机运动、弹匣可见性、枪口焰和雨滴湿润 uniform `Wv.value`。
-  - 使用多组二阶阻尼弹簧（`kZ/kP/kY/kR` 后坐、`swY/swP` 摆动、`bump` 换弹顿挫）在腰射、ADS 瞄准、冲刺三种姿态间流畅过渡。
-- **程序化骨骼与敌人（[src/enemies/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/enemies/index.js)）**：
-  - 内建轻量骨骼构建器 `iu`：按骨骼层级自动计算世界坐标、生成 `skinIndex` / `skinWeight` 与法线明暗顶点色，再通过 `pm(...)` 绑定为 `THREE.SkinnedMesh`；
-  - 函数 `q_` 实现四足机器狗（Hound）的解析 3 自由度腿部逆向运动学（IK：`abd` / `hip` / `knee`），Gull 无人机与 Hound 均接入统一的感知（视线遮挡 + 听觉警报）和攻击令牌（`requestToken`）状态机。
+- **几何批处理（[src/core/geometry.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/core/geometry.ts)）**：提供倒角盒（`bevelBox`）、车削柱体（`latheCyl`）、路径管道（`tubePath`）以及核心合并器 `mergeGeometries`（自动补全法线/UV、支持多材质分组与顶点色），将大量细碎零件合并为极少 draw call。
+- **武器与第一人称手臂（[src/weapon/cad-core.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/weapon/cad-core.ts)、[src/weapon/assets/pac9-rifle.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/weapon/assets/pac9-rifle.ts)、[src/weapon/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/weapon/index.ts)）**：
+  - `cad-core.ts` 封装通用 2D Shape 挖孔拉伸/车削 CAD 算子、多环手臂手套放样（`LoftBuilder`/`yl`）、武器雨滴补丁（`Bf`）与二阶阻尼弹簧；`assets/pac9-rifle.ts` 独立存放 PAC-9 步枪硬编码几何与铭文（约 53,222 三角面），阶段二可直接替换为电磁凿岩枪资产。
+- **程序化骨骼与敌人（[src/enemies/rig-core.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/enemies/rig-core.ts)、[src/enemies/assets/saltline-units.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/enemies/assets/saltline-units.ts)、[src/enemies/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/enemies/index.ts)）**：
+  - `rig-core.ts` 提供轻量骨骼构建器 `iu`（`RigBuilder`）、`pm`（`bindRig`）绑定为 `THREE.SkinnedMesh`、3-DOF 解析腿部逆向运动学 `q_` 与解析碰撞射线 `sM/nM`；`assets/saltline-units.ts` 独立存放 Gull/Hound 硬编码骨架、步态动画与 AI 状态。
 
 ---
 
 ## 5. 物理、输入与 FPS 手感
 
-- **空间哈希碰撞（[src/physics/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/physics/index.js)）**：在世界范围（`x∈[-40,31], z∈[-32,30]`）以 `0.5m` 栅格构建空间哈希，支持动态增删碰撞盒（`addBox` / `removeBox` / `build`），提供玩家胶囊体推离、地面台阶检测与射线检测 `raycast`。
-- **第一人称控制（[src/player/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/player/index.js)）**：
+- **空间哈希碰撞（[src/physics/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/physics/index.ts)、[src/physics/nav-grid.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/physics/nav-grid.ts)）**：在世界范围（`x∈[-40,31], z∈[-32,30]`）以 `0.5m` 栅格构建空间哈希与 A* 导航网格，支持动态增删碰撞盒（`addBox` / `removeBox` / `build`），提供玩家胶囊体推离、地面台阶检测与射线检测 `raycast`。
+- **第一人称控制（[src/player/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/player/index.ts)）**：
   - `PLAYER_TUNE`（`Mt`）集中定义全部手感数值：走/跑/蹲/ADS 速度 `3.8 / 6.4 / 1.9 / 2.4 m/s`，重力 `21 m/s²`，跳跃顶点 `1m`，土狼时间 `0.12s`，跳跃缓冲 `0.13s`。
   - **分离式后坐力**：35%（`recoilKeep`）永久保留在玩家视角上，65% 进入可恢复偏移弹簧；震屏采用三频正弦叠加。
-- **输入与战斗结算（[src/input/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/input/index.js)、[src/combat/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/combat/index.js)）**：
-  - 输入层屏蔽了 Pointer Lock 鼠标、自由拖拽降级、Gamepad 与触屏虚拟摇杆差异；
+- **输入与战斗结算（[src/input/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/input/index.ts)、[src/combat/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/combat/index.ts)）**：
+  - 输入层（含 `bindings.ts` 与 `touch-overlay.ts`）屏蔽了 Pointer Lock 鼠标、自由拖拽降级、Gamepad 与触屏虚拟摇杆差异；
   - `combat.playerShot` 先测场景几何射线再测敌人受击箱，区分弱点倍率（`2.2x`）并触发 `impact` 与 `player:hitEnemy` 事件。
 
 ---
 
-## 6. 离线程序化音频引擎（[src/audio/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/audio/index.js)）
+## 6. 离线程序化音频引擎（[src/audio/dsp-core.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/audio/dsp-core.ts) + [src/audio/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/audio/index.ts)）
 
-1. **离线分片合成**：利用启动空闲帧（每帧最多 6ms）用纯 JS DSP + 滤波器合成 44.1 kHz PCM `AudioBuffer`（枪声变体、三阶段换弹、不同表面脚步、受击耳鸣、雨/风/海浪循环与环境杂音）。
+1. **离线分片合成**：`dsp-core.ts` 提供可复用的二阶 IIR/时变滤波、模态共振器与噪声颗粒生成器；`assets/saltline-sfx.ts` 与 `assets/saltline-music.ts` 存放 Saltline 音效与 5 轨动态配乐配方，利用启动空闲帧（每帧最多 6ms）后台合成 44.1 kHz PCM `AudioBuffer`。
 2. **5 总线混音图**：
    - `world` / `near` / `amb` → 20kHz 低通 → 主总线
    - `dry` / `music` → 主总线
@@ -161,8 +159,8 @@ flowchart TB
 ## 7. HUD、菜单与状态机
 
 - **CSS Token（[src/ui/styles.css](file:///c:/Users/jskyzero/workspace/vein-breaker/src/ui/styles.css)）**：通过 `--ink` (`#0b0d0f`)、`--bone` (`#e8e4da`)、`--signal` (`#ffb347`)、`--alarm` (`#ff5a40`) 与 `Big Shoulders Display` / `Barlow Condensed` / `IBM Plex Mono` 构建工业终端风格。
-- **HUD（[src/ui/hud.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/ui/hud.js)）**：2168px 顶部滚动罗盘带、世界坐标投影菱形标记、动态准星扩散、4 方向受击弧、SVG 交互进度环、底部无线电字幕（`.comms`）。
-- **状态机与菜单（[src/game/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/game/index.js)、[src/ui/menus.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/ui/menus.js)）**：管理 `title → intro → playing → paused / dead / complete` 转换，设置持久化在 `localStorage`（`saltline.settings.v1`）。
+- **HUD（[src/ui/hud.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/ui/hud.ts)）**：2168px 顶部滚动罗盘带、世界坐标投影菱形标记、动态准星扩散、4 方向受击弧、SVG 交互进度环、底部无线电字幕（`.comms`）。
+- **状态机与菜单（[src/game/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/game/index.ts)、[src/game/mission-config.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/game/mission-config.ts)、[src/ui/menus.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/ui/menus.ts)）**：管理 `title → intro → playing → paused / dead / complete` 转换，设置持久化在 `localStorage`（`saltline.settings.v1`）。
 
 ---
 
@@ -172,10 +170,10 @@ flowchart TB
 |---|---|---|
 | 替换太阳/雾气/色调/后处理参数 | [src/core/config.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/core/config.ts), [src/render/post-pipeline.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/render/post-pipeline.ts), [src/render/sky-shader.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/render/sky-shader.ts) | `SUN`/`SKY`、`TUNE` 对象、关闭或替换天空球 |
 | 修改地面湿滑/水洼/改为矿道地面 | [src/ground/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/ground/index.ts), [src/mats/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/mats/index.ts) | `heightfield.ts` 水洼表、`applyPatch` 表面湿润补丁 |
-| 调整移动速度、跳跃、后坐与震屏 | [src/player/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/player/index.js) | `PLAYER_TUNE` (`Mt`) 常量表 |
-| 更换武器模型、改成凿岩枪/过热机制 | [src/weapon/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/weapon/index.js), [src/combat/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/combat/index.js) | 武器网格构建、射击循环 `Be()` 与 `playerShot` |
-| 增删可破坏矿砖与动态碰撞体 | [src/physics/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/physics/index.js), [src/level/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/level/index.ts) | `physics.addBox` / `removeBox` / `build()` |
+| 调整移动速度、跳跃、后坐与震屏 | [src/player/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/player/index.ts) | `PLAYER_TUNE` (`Mt`) 常量表 |
+| 更换武器模型、改成凿岩枪/过热机制 | [src/weapon/cad-core.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/weapon/cad-core.ts), [src/weapon/assets/pac9-rifle.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/weapon/assets/pac9-rifle.ts), [src/weapon/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/weapon/index.ts), [src/combat/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/combat/index.ts) | `assets/pac9-rifle.ts` 武器资产、`fireRound` 与 `playerShot` |
+| 增删可破坏矿砖与动态碰撞体 | [src/physics/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/physics/index.ts), [src/level/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/level/index.ts) | `physics.addBox` / `removeBox` / `build()` |
 | 替换雨滴为渗水/矿尘/矿石碎屑 | [src/fx/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/fx/index.ts) | 雨粒子生成与 `impact`/`debris` 方法 |
-| 新增矿洞敌人或修改 AI | [src/enemies/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/enemies/index.js) | `iu` 骨骼构建器、`ENEMY_TUNE` (`Ui`)、感知 `think()` |
-| 改造 HUD（氧气表/背包/深度计） | [src/ui/hud.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/ui/hud.js), [src/ui/styles.css](file:///c:/Users/jskyzero/workspace/vein-breaker/src/ui/styles.css) | DOM 节点绑定与 CSS `:root` Token |
-| 更换音频与背景音乐 | [src/audio/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/audio/index.js) | `Go` 合成表、`ln(...)` 事件监听与 5 层音乐调度 |
+| 新增矿洞敌人或修改 AI | [src/enemies/rig-core.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/enemies/rig-core.ts), [src/enemies/assets/saltline-units.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/enemies/assets/saltline-units.ts), [src/enemies/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/enemies/index.ts) | `RigBuilder` (`iu`) 骨骼构建、`ENEMY_TUNE` (`Ui`)、感知 `think()` |
+| 改造 HUD（氧气表/背包/深度计） | [src/ui/hud.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/ui/hud.ts), [src/ui/styles.css](file:///c:/Users/jskyzero/workspace/vein-breaker/src/ui/styles.css) | DOM 节点绑定与 CSS `:root` Token |
+| 更换音频与背景音乐 | [src/audio/dsp-core.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/audio/dsp-core.ts), [src/audio/assets/saltline-sfx.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/audio/assets/saltline-sfx.ts), [src/audio/assets/saltline-music.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/audio/assets/saltline-music.ts), [src/audio/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/audio/index.ts) | `Go` 合成表、`onEvent` 事件监听与 5 层音乐调度 |

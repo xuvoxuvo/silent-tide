@@ -26,7 +26,7 @@
         <div class="hero-badges">
           <span class="badge ok">GitHub Pages Ready (/docs)</span>
           <span class="badge ok">Zero CDN · Offline Support</span>
-          <span class="badge hot">Three.js r180 + TypeScript</span>
+          <span class="badge hot">100% Strict TypeScript (allowJs: false)</span>
         </div>
         <h1>从 1.5MB 零外部资产到主机级质感：<br />全栈 WebGL2 引擎解剖报告</h1>
         <p>
@@ -82,9 +82,9 @@
         <a class="portal-card" href="reports/engineering-qa.html">
           <img class="portal-thumb" src="assets/show-mats.png" alt="材质系统与工程对比" />
           <div class="portal-body">
-            <div class="portal-kicker">Report 03 · Architecture &amp; TS Q&amp;A</div>
-            <h3>工程 Q&amp;A：剩余 JS 是否全量迁 TS？</h3>
-            <p>逐文件量化评估剩余 11 个 JS 模块（约 10,348 行）的分梯队迁移建议、Three.js r180 锁定原因、Playwright 像素门禁实战复盘与 GitHub Pages 部署指南。</p>
+            <div class="portal-kicker">Report 03 · Architecture &amp; TS Migration</div>
+            <h3>工程 Q&amp;A：全量 Strict TS 重构与内核/资产分离总览</h3>
+            <p>总结两梯队全量 TypeScript 迁移成果（60 个 `.ts` 模块、0 个 `.js` 遗留、`allowJs: false`）、核心与硬编码 `assets/` 解耦结构、Three.js r180 锁定原因与 Playwright 门禁复盘。</p>
             <span class="portal-cta">进入报告 03 →</span>
           </div>
         </a>
@@ -98,9 +98,9 @@
       </div>
       <div class="grid-2">
         <div class="card">
-          <h3>❓ 问：剩余 11 个 JS 模块建议现在全部迁移到 TS 吗？</h3>
-          <p><strong>建议“分层迁移，不盲目一刀切”：</strong>玩法骨架层 8 个文件（共 2,770 行：<code>main/physics/input/player/combat/game/ui</code>）与阶段二强复用，<strong>建议现在直接迁 TS</strong>；重内容资产层 3 个大文件（<code>audio/weapon/enemies</code> 共 7,378 行）建议只抽取通用内核为 TS，Saltline 原有具体枪模与敌人待阶段二重写时再替换。</p>
-          <p><a href="reports/engineering-qa.html#q-ts-migration">查看逐文件评估表 →</a></p>
+          <h3>❓ 问：工程全量 Strict TypeScript 迁移进展如何？</h3>
+          <p><strong>已两梯队全部完成（<code>allowJs: false</code>，0 个 `.js` 遗留）：</strong>第一梯队 8 大玩法与外壳系统（<code>main/physics/input/player/combat/game/ui</code>）优先严格类型化并拆分；第二梯队将 <code>weapon / enemies / audio</code> 拆分为“可复用引擎内核（<code>cad-core / rig-core / dsp-core</code>）”与“<code>assets/</code> 硬编码原版资产”，阶段二可直接热插拔替换！</p>
+          <p><a href="reports/engineering-qa.html#q-ts-migration">查看全模块内核/资产对照表 →</a></p>
         </div>
         <div class="card">
           <h3>❓ 问：仓库里没有 .glb 模型与 .wav 声音，它们从哪来？</h3>

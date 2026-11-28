@@ -559,7 +559,7 @@ export interface EnemiesModule {
 }
 
 export interface AudioLoopHandle {
-  setPos(pos: THREE.Vector3 | { x: number; y: number; z: number }): void;
+  setPos(pos: THREE.Vector3 | { x: number; y: number; z: number } | [number, number, number]): void;
   setGain(gain: number): void;
   setPitch(pitch: number): void;
   stop(fadeSeconds?: number): void;

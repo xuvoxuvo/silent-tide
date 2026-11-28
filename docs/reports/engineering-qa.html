@@ -38,7 +38,7 @@
       </nav>
 
       <div class="sidebar-foot">
-        <div>当前进度：8 个底层与表现系统已 Strict TS 化，剩余 11 个 JS 共 10,148 行</div>
+        <div>当前进度：全量 60 个源码模块 Strict TS 化（<code>allowJs: false</code>，0 个 <code>.js</code>）</div>
       </div>
     </aside>
 
@@ -46,13 +46,13 @@
       <header class="hero hero-single">
         <div>
           <div class="hero-badges">
-            <span class="badge ok">已迁移：8 个核心/表现系统</span>
-            <span class="badge hot">待决策：11 个剩余 JS (10,148 行)</span>
-            <span class="badge">工程 ROI 优先</span>
+            <span class="badge ok">已完结：60 个 Strict TS 模块</span>
+            <span class="badge ok">allowJs: false · 0 个 JS 遗留</span>
+            <span class="badge hot">内核与硬编码 assets/ 已解耦</span>
           </div>
-          <h1>工程与演进决策 Q&amp;A：哪些该迁 TS，哪些留到阶段二重写？</h1>
+          <h1>工程与演进决策 Q&amp;A：两梯队全量 TS 重构与类现代引擎架构拆分</h1>
           <p>
-            大型重构最忌“为了完美主义把注定要被替换的代码逐行翻写一遍”。本报告针对项目当前处于<strong>阶段一（Saltline 保真拆分）向阶段二（Vein Breaker 肉鸽挖矿原创玩法）过渡</strong>的特殊节点，回答关键工程取舍问题。
+            大型重构最忌“把硬编码内容和可复用内核混成一锅粥”。本仓库已先后完成第一梯队（玩法与引擎壳 8 个系统）与第二梯队（武器 CAD / 敌人骨骼 IK / 离线 DSP 音频 3 大程序化子系统）的 100% 严格 TypeScript 迁移，并把通用引擎内核与 Saltline 硬编码资产彻底分离。
           </p>
         </div>
       </header>
@@ -69,12 +69,12 @@
             <h3>3D 渲染管线参数极其密集，TypeScript 能把隐性运行期拼写灾难拦在编辑期</h3>
           </div>
           <p style="color:var(--text-muted);font-size:14.5px;margin:0 0 12px;">
-            本次已经完成了 <code>core / render / mats / ground / fx / backdrop / level / props</code> 的 Strict TS 重构，<code>tsc --noEmit</code> 直接在编译阶段抓住了两个肉眼极难发现的实 bug：
+            本次已完成全量 <code>src/</code>（60 个 `.ts` 模块，<code>tsc --noEmit</code> 与 <code>allowJs: false</code>）的 Strict TS 重构，编译器在重构阶段直接抓住了多类肉眼极难发现的实 Bug：
           </p>
           <ul style="color:var(--text-muted);font-size:14px;padding-left:20px;margin:0;">
             <li><strong>参数签名错位实时捕获</strong>：在重写真实道具建造器 <code>Kn.decal(handle, w, xform, h)</code> 时，如果不写接口签名极易把 <code>xform</code> 和 <code>h</code> 填反；开启 <code>strict: true</code> 后编译器当场标红阻断。</li>
-            <li><strong>模块契约白纸黑字</strong>：通过 <code>src/core/types.ts</code> 定义 <code>GameContext</code>、<code>MaterialsModule</code>、<code>RenderModule</code>、<code>PropsModule</code>，后续新增挖矿系统时直接享受到完整 IDE 补全。</li>
-            <li><strong>可渐进并存</strong>：借助 <code>tsconfig.json</code> 的 <code>allowJs: true</code>，新写 `.ts` 模块能与尚未迁移的 `.js` 模块零障碍互相导入，完全不需要“停工全盘迁移”。</li>
+            <li><strong>模块契约白纸黑字</strong>：通过 <code>src/core/types.ts</code> 定义 <code>GameContext</code>、<code>MaterialsModule</code>、<code>RenderModule</code>、<code>PhysicsModule</code>、<code>PlayerModule</code>、<code>CombatModule</code>、<code>WeaponModule</code>、<code>EnemiesModule</code>、<code>AudioModule</code> 等全量接口，后续阶段二新增矿脉系统时直接享有完整 IDE 补全。</li>
+            <li><strong>内核与资产彻底解耦</strong>：借助 <code>cad-core.ts</code>、<code>rig-core.ts</code>、<code>dsp-core.ts</code> 与对应 <code>assets/</code> 目录分离，阶段二替换 Vein Breaker 凿岩枪、矿洞敌人与声效配方时无需重构底层系统。</li>
           </ul>
         </div>
       </section>
@@ -83,101 +83,59 @@
       <section class="chapter" id="q-ts-migration">
         <div class="chapter-head">
           <span class="chapter-num">Q2</span>
-          <h2>是否建议现在把剩余 11 个 JS 模块也全部迁移到 TypeScript？</h2>
+          <h2>两梯队全量 TypeScript 迁移与内核/资产拆分结构总览</h2>
         </div>
         <div class="callout good">
-          <strong>直接建议：采取“分梯队迁移”，建议现在迁移第一梯队的 8 个玩法骨架模块（共 2,770 行），不建议现在全量翻写第二梯队的 3 个重资产大文件（共 7,378 行）。</strong><br /><br />
-          理由很简单：<code>main / physics / input / player / combat / game / ui</code> 是所有 FPS 游戏都会 100% 沿用的核心玩法骨架；而 <code>audio</code>、<code>weapon</code>、<code>enemies</code> 中的 7,378 行代码绝大多数在硬编码 Saltline 原版特制的步枪外型（PAC-9）、机器狗/无人机形态与雨港配乐，<strong>阶段二（Vein Breaker）本来就要用原创的电磁凿岩枪、矿洞虫群与深潜音效替换它们</strong>。
+          <strong>已完成两梯队 100% 迁移（<code>src/</code> 下 0 个 `.js`，<code>tsconfig.json</code> 已锁定 <code>allowJs: false</code>）：</strong><br /><br />
+          第一梯队完成玩法骨架与引擎壳拆分（<code>main / physics(+nav-grid) / input(+bindings, touch-overlay) / player / combat / game(+mission-config) / ui</code>）；第二梯队将 3 大程序化系统全部重构为 <strong>“可复用引擎内核 + 硬编码 <code>assets/</code> 资产目录”</strong>，并通过 Vite 65 模块打包与 13 项 Playwright 像素回归门禁（最大像素差仅 <code>0.052%</code>，<code>err=0</code>）。
         </div>
 
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>模块路径</th>
-                <th>当前行数</th>
-                <th>职责定位</th>
-                <th>阶段二复用率</th>
-                <th>迁移决策建议</th>
+                <th>迁移梯队与子系统</th>
+                <th>拆分后 `.ts` 结构</th>
+                <th>职责分层（引擎内核 vs 资产数据）</th>
+                <th>验证状态</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td><code>src/combat/index.js</code></td>
-                <td>111 行</td>
-                <td>命中判定、弱点倍率与事件分发</td>
-                <td>~90%</td>
-                <td><span class="badge ok">梯队一 · 建议立即迁 TS</span></td>
+                <td><strong>梯队一 · 玩法核心</strong></td>
+                <td><code>combat/index.ts</code> · <code>player/index.ts</code> · <code>input/{bindings,touch-overlay,index}.ts</code></td>
+                <td>100% 通用 FPS 移动、后坐、输入与命中结算核心</td>
+                <td><span class="badge ok">已迁移 · 0 JS</span></td>
               </tr>
               <tr>
-                <td><code>src/player/index.js</code></td>
-                <td>288 行</td>
-                <td>FPS 移动、土狼时间、跳跃、分离后坐力</td>
-                <td>~95%</td>
-                <td><span class="badge ok">梯队一 · 建议立即迁 TS</span></td>
+                <td><strong>梯队一 · 物理与导航</strong></td>
+                <td><code>physics/index.ts</code> · <code>physics/nav-grid.ts</code></td>
+                <td>0.5m 空间哈希 AABB、动态增删碰撞与 A* 导航网格</td>
+                <td><span class="badge ok">已迁移 · 0 JS</span></td>
               </tr>
               <tr>
-                <td><code>src/ui/menus.js</code></td>
-                <td>315 行</td>
-                <td>标题、暂停、设置持久化</td>
-                <td>~85%</td>
-                <td><span class="badge ok">梯队一 · 建议立即迁 TS</span></td>
+                <td><strong>梯队一 · 流程与 UI</strong></td>
+                <td><code>game/{mission-config,index}.ts</code> · <code>ui/{menus-content,menus,hud}.ts</code> · <code>main.ts</code></td>
+                <td>启动 DI 容器、主循环、任务数据与终端 HUD</td>
+                <td><span class="badge ok">已迁移 · 0 JS</span></td>
               </tr>
               <tr>
-                <td><code>src/main.js</code></td>
-                <td>360 行</td>
-                <td>启动注入容器、主循环与 <code>?show=</code> 路由</td>
-                <td>100%</td>
-                <td><span class="badge ok">梯队一 · 建议立即迁 TS</span></td>
+                <td><strong>梯队二 · 武器 CAD</strong></td>
+                <td><code>weapon/cad-core.ts</code> + <code>assets/pac9-rifle.ts</code> + <code>index.ts</code></td>
+                <td><code>cad-core</code> 通用造型/手套放样/弹簧 vs PAC-9 步枪资产</td>
+                <td><span class="badge ok">已迁移 · diff=0.000%</span></td>
               </tr>
               <tr>
-                <td><code>src/ui/hud.js</code></td>
-                <td>374 行</td>
-                <td>罗盘、准星、状态提示 DOM 绑定</td>
-                <td>~75%</td>
-                <td><span class="badge ok">梯队一 · 建议立即迁 TS</span></td>
+                <td><strong>梯队二 · 敌人骨骼 IK</strong></td>
+                <td><code>enemies/rig-core.ts</code> + <code>assets/saltline-units.ts</code> + <code>index.ts</code></td>
+                <td><code>rig-core</code> 骨骼绑定/3-DOF IK/命中盒 vs Gull/Hound 资产</td>
+                <td><span class="badge ok">已迁移 · diff=0.000%</span></td>
               </tr>
               <tr>
-                <td><code>src/input/index.js</code></td>
-                <td>396 行</td>
-                <td>Pointer Lock / 手柄 / 触屏三合一输入</td>
-                <td>100%</td>
-                <td><span class="badge ok">梯队一 · 建议立即迁 TS</span></td>
-              </tr>
-              <tr>
-                <td><code>src/physics/index.js</code></td>
-                <td>406 行</td>
-                <td>0.5m 空间哈希 AABB、动态增删碰撞与射线</td>
-                <td>100%</td>
-                <td><span class="badge ok">梯队一 · 建议立即迁 TS</span></td>
-              </tr>
-              <tr>
-                <td><code>src/game/index.js</code></td>
-                <td>520 行</td>
-                <td>全局状态机与通关/死亡流程管理</td>
-                <td>~70%</td>
-                <td><span class="badge ok">梯队一 · 建议立即迁 TS</span></td>
-              </tr>
-              <tr>
-                <td><code>src/enemies/index.js</code></td>
-                <td>1,840 行</td>
-                <td>骨骼构建器 <code>iu</code>、3-DOF IK + Gull/Hound</td>
-                <td>骨架通用，实体替换</td>
-                <td><span class="badge hot">梯队二 · 仅抽 `rig-core.ts`，实体待阶段二重写</span></td>
-              </tr>
-              <tr>
-                <td><code>src/weapon/index.js</code></td>
-                <td>2,304 行</td>
-                <td>CAD 拉伸工具 + PAC-9 步枪专有零件坐标</td>
-                <td>姿态/CAD 通用，枪模替换</td>
-                <td><span class="badge hot">梯队二 · 仅抽 `cad-core.ts` 与弹簧姿态，枪模待阶段二重写</span></td>
-              </tr>
-              <tr>
-                <td><code>src/audio/index.js</code></td>
-                <td>3,234 行</td>
-                <td>DSP 滤波器/混响器 + 50 多种固定音效配方</td>
-                <td>DSP/5总线通用，配方替换</td>
-                <td><span class="badge hot">梯队二 · 仅抽 `dsp-core.ts` 与混音图，阶段二新写挖矿音效</span></td>
+                <td><strong>梯队二 · 离线音频 DSP</strong></td>
+                <td><code>audio/dsp-core.ts</code> + <code>assets/saltline-{sfx,music}.ts</code> + <code>index.ts</code></td>
+                <td><code>dsp-core</code> 滤波/包络/混响 + 5 总线运行时 vs Saltline 配方库</td>
+                <td><span class="badge ok">已迁移 · audioStub=false</span></td>
               </tr>
             </tbody>
           </table>

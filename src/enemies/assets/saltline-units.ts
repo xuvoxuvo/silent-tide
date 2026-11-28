@@ -1,120 +1,39 @@
 /**
- * Procedural skeletal rig (iu), Gull drones & Hound quadrupeds: modeling, procedural animation, and tactical AI.
- * 程序化骨骼系统与敌人（Gull 无人机 / Hound 机器狗）建模、动画与 AI。
+ * Hardcoded Saltline enemy units: Hound quadruped & Gull drone procedural rigs, animations & tactical AI.
+ * Saltline 敌人硬编码资产：Hound 四足机兵与 Gull 武装无人机的程序化骨骼、步态/飞行动画与 AI。
  */
 
 import * as THREE from 'three';
-import { Dc, Fn, Wi, ot, sa } from '../core/geometry.js';
-import { il } from '../core/rng.js';
+import { Fn, ot } from '../../core/geometry.js';
+import {
+  $_,
+  Ce,
+  type EnemyManagerHandle,
+  type EnemyMaterials,
+  type InternalEnemyInstance,
+  type LegIKOut,
+  type RayHitAccum,
+  type RigBuildResult,
+  Ro,
+  Si,
+  Ur,
+  type Vec3Tuple,
+  Yv,
+  ds,
+  ft,
+  iu,
+  kC,
+  nM,
+  pm,
+  q_,
+  sM,
+  su,
+  va,
+  xa,
+  type Vec3Input,
+} from '../rig-core.js';
 
-var iu = class {
-    constructor() {
-        this.bones = [], this.index = {}, this.slots = {}, this.order = []
-    }
-    bone(e, t, n = 0, s = 0, o = 0) {
-        let r = t ? this.bones[this.index[t]] : null;
-        if (t && !r) throw new Error("rig: unknown parent bone " + t);
-        let a = {
-            name: e,
-            parent: r ? r.i : -1,
-            local: [n, s, o],
-            world: [n + (r ? r.world[0] : 0), s + (r ? r.world[1] : 0), o + (r ? r.world[2] : 0)],
-            i: this.bones.length
-        };
-        return this.index[e] = a.i, this.bones.push(a), a
-    }
-    add(e, t, n, s = [1, 1, 1], o = !0) {
-        let r = this.bones[this.index[t]];
-        if (!r) throw new Error("rig: unknown bone " + t);
-        let a = n;
-        a.attributes.normal || a.computeVertexNormals();
-        for (let p of Object.keys(a.attributes)) p !== "position" && p !== "normal" && p !== "uv" && a.deleteAttribute(p);
-        let l = a.attributes.position.count;
-        a.attributes.uv || a.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(l * 2), 2)), a.translate(r.world[0], r.world[1], r.world[2]);
-        let c = new Float32Array(l * 3),
-            u = new Uint16Array(l * 4),
-            h = new Float32Array(l * 4),
-            f = a.attributes.normal;
-        for (let p = 0; p < l; p++) {
-            let d = o ? .74 + .26 * (f.getY(p) * .5 + .5) : 1;
-            c[p * 3] = s[0] * d, c[p * 3 + 1] = s[1] * d, c[p * 3 + 2] = s[2] * d, u[p * 4] = r.i, h[p * 4] = 1
-        }
-        return a.setAttribute("color", new THREE.BufferAttribute(c, 3)), a.setAttribute("skinIndex", new THREE.BufferAttribute(u, 4)), a.setAttribute("skinWeight", new THREE.BufferAttribute(h, 4)), this.slots[e] || (this.slots[e] = [], this.order.push(e)), this.slots[e].push(a), this
-    }
-    build(e) {
-        let t = (e || this.order).filter(o => this.slots[o] && this.slots[o].length),
-            n = t.map(o => {
-                let r = this.slots[o],
-                    l = r.some(u => !u.index) ? r.map(u => u.index ? u.toNonIndexed() : u) : r,
-                    c = sa(l, !1);
-                return c.index ? c.toNonIndexed() : c
-            }),
-            s = sa(n, !0);
-        return s.computeBoundingSphere(), s.computeBoundingBox(), {
-            geometry: s,
-            slots: t,
-            bones: this.bones,
-            tris: s.attributes.position.count / 3
-        }
-    }
-};
-
-function pm(i, e, {
-    castShadow: t = !0,
-    receiveShadow: n = !0,
-    radius: s = 1.5,
-    center: o = [0, .5, 0],
-    extra: r = null
-} = {}) {
-    let a = i.bones.map(p => {
-        let d = new THREE.Bone;
-        return d.name = p.name, d.position.set(p.local[0], p.local[1], p.local[2]), d
-    });
-    i.bones.forEach((p, d) => {
-        p.parent >= 0 && a[p.parent].add(a[d])
-    });
-    let l = new THREE.Group,
-        c = new THREE.SkinnedMesh(i.geometry, i.slots.map(p => e[p]));
-    c.castShadow = t, c.receiveShadow = n, l.add(c), i.bones.forEach((p, d) => {
-        p.parent < 0 && c.add(a[d])
-    }), l.updateMatrixWorld(!0);
-    let u = new THREE.Skeleton(a);
-    c.bind(u), c.boundingSphere = new THREE.Sphere(new THREE.Vector3(o[0], o[1], o[2]), s), c.boundingBox = new THREE.Box3(new THREE.Vector3(o[0] - s, o[1] - s, o[2] - s), new THREE.Vector3(o[0] + s, o[1] + s, o[2] + s));
-    let h = {};
-    a.forEach(p => {
-        h[p.name] = p
-    });
-    let f = {
-        group: l,
-        mesh: c,
-        bones: h,
-        skeleton: u,
-        extraMesh: null
-    };
-    if (r) {
-        let p = new THREE.SkinnedMesh(r.def.geometry, r.def.slots.map(d => e[d]));
-        p.castShadow = !1, p.receiveShadow = !1, p.renderOrder = 5, l.add(p), p.updateMatrixWorld(!0), p.bind(u, c.bindMatrix), p.boundingSphere = new THREE.Sphere(new THREE.Vector3(o[0], o[1], o[2]), r.radius || s), p.boundingBox = new THREE.Box3().setFromCenterAndSize(p.boundingSphere.center, new THREE.Vector3(1, 1, 1).multiplyScalar(2 * (r.radius || s))), f.extraMesh = p
-    }
-    return f
-}
-
-function q_(i, e, t, n, s, o, r, a) {
-    let l = e * e + t * t,
-        c = Math.sqrt(Math.max(l - o * o, 1e-6));
-    i.abd = Math.atan2(t, e) - Math.atan2(-c, s * o), i.abd > Math.PI ? i.abd -= 2 * Math.PI : i.abd < -Math.PI && (i.abd += 2 * Math.PI);
-    let u = Math.hypot(c, n),
-        h = (r + a) * .995,
-        f = Math.abs(r - a) + .03;
-    i.reach = u / (r + a), u > h ? u = h : u < f && (u = f);
-    let p = Math.atan2(n, c),
-        d = (r * r + u * u - a * a) / (2 * r * u),
-        v = (r * r + a * a - u * u) / (2 * r * a),
-        g = Math.acos(d < -1 ? -1 : d > 1 ? 1 : d),
-        x = Math.acos(v < -1 ? -1 : v > 1 ? 1 : v);
-    return i.hip = g - p, i.knee = -(Math.PI - x), i
-}
-
-var Ss = [1.15, 1.15, 1.15],
+const Ss = [1.15, 1.15, 1.15],
     vm = [.95, .96, .97],
     Ts = [1, .34, .08],
     s0 = [.1, .11, .12],
@@ -124,43 +43,10 @@ var Ss = [1.15, 1.15, 1.15],
     Yn = [2.4, 2.5, 2.6],
     an = [.45, .46, .48],
     IC = [9, 9, 9.6],
-    zC = [5.5, 4, 1.6],
-    va = Math.PI / 2,
-    ft = (i, e, t, n = .008) => Wi(i, e, t, n),
-    Ce = (i, e, t, n, s = 0, o = 0, r = 0, a = 1) => Dc(i, {
-        p: [e, t, n],
-        r: [s, o, r],
-        s: a
-    }),
-    ds = (i, e, t, n = 12) => ot(i, e, t, n),
-    Ro = (i, e, t, n = 12) => Dc(ot(i, e, t, n), {
-        r: [0, 0, -va]
-    }),
-    Si = (i, e, t, n = 12) => Dc(ot(i, e, t, n), {
-        r: [va, 0, 0]
-    }),
-    mm = new THREE.Vector3,
-    gm = new THREE.Vector3,
-    X_ = new THREE.Quaternion,
-    DC = new THREE.Vector3(0, 1, 0),
-    Y_ = new THREE.Matrix4,
-    LC = new THREE.Vector3(1, 1, 1);
+    zC = [5.5, 4, 1.6];
+    
 
-function su(i, e, t, n = t, s = 8) {
-    mm.set(i[0], i[1], i[2]), gm.set(e[0], e[1], e[2]);
-    let o = mm.distanceTo(gm),
-        r = ot(n, t, o, s);
-    return X_.setFromUnitVectors(DC, gm.clone().sub(mm).normalize()), Y_.compose(mm.clone().add(gm).multiplyScalar(.5), X_, LC), r.applyMatrix4(Y_), r
-}
-
-var Ur = (i, e = 14, t = 10, n = 1, s = 1, o = 1) => {
-        let r = new THREE.SphereGeometry(i, e, t);
-        return r.scale(n, s, o), r
-    },
-    $_ = (i, e, t) => Ce(Ro(.0075, .0075, .006, 6), i, e, t),
-    Yv = (i, e, t) => Ce(ds(.0075, .0075, .006, 6), i, e, t),
-    kC = (i, e, t) => Ce(Si(.0075, .0075, .006, 6), i, e, t),
-    $v = {
+export const $v = {
         stand: .72,
         L1: .4,
         L2: .42,
@@ -178,7 +64,8 @@ var Ur = (i, e = 14, t = 10, n = 1, s = 1, o = 1) => {
         footR: .046
     };
 
-function Z_() {
+
+export function Z_(): RigBuildResult {
     let i = $v,
         e = new iu;
     e.bone("root", null, 0, 0, 0), e.bone("body", "root", 0, i.stand, 0), e.bone("neck", "body", 0, .06, .49), e.bone("head", "neck", 0, .13, .12), e.bone("turret", "body", 0, .152, -.03), e.bone("gun", "turret", 0, .095, .02), e.bone("antenna", "body", -.105, .15, -.46), e.bone("beacon", "body", .105, .2, -.455);
@@ -187,7 +74,7 @@ function Z_() {
             o = i.side[n];
         e.bone("abd" + s, "body", o * i.hipX, i.hipY, i.fore[n] * i.hipZ), e.bone("thigh" + s, "abd" + s, o * i.l0, 0, 0), e.bone("shin" + s, "thigh" + s, 0, -i.L1, 0)
     }
-    let t = (n, s, o, r, a) => e.add(n, s, o, r, a);
+    const t = (n: string, s: string, o: THREE.BufferGeometry, r?: Vec3Input, a?: boolean) => e.add(n, s, o, r, a);
     t("metal", "body", Ce(ft(.27, .2, .98, .02), 0, -.01, 0), an), t("shell", "body", Ce(ft(.35, .05, .3, .014), 0, .125, .33), Ss), t("shell", "body", Ce(ft(.35, .05, .36, .014), 0, .125, -.012), Ss), t("shell", "body", Ce(ft(.1, .052, .36, .01), 0, .126, -.012 + 0), vm);
     for (let n of [-.15, .15])
         for (let s of [.21, .45, -.17, .145]) t("metal", "body", Yv(n, .152, s), Yn);
@@ -291,7 +178,7 @@ var xm = {
     lamp: [0, -.066, .025]
 };
 
-function FC() {
+function FC(): THREE.LatheGeometry {
     let i = [
         [.176, -.036],
         [.196, -.032],
@@ -305,17 +192,17 @@ function FC() {
     return new THREE.LatheGeometry(i, 28)
 }
 
-function j_() {
+export function j_(): RigBuildResult {
     let i = xm,
         e = new iu,
         t = new iu,
-        n = (l, c, u, h, f) => {
+        n = (l: string, c: string | null, u: number, h: number, f: number) => {
             e.bone(l, c, u, h, f), t.bone(l, c, u, h, f)
         };
     n("root", null, 0, 0, 0), n("body", "root", 0, 0, 0);
     for (let l = 0; l < 4; l++) n("rotor" + l, "body", i.rotors[l][0], i.rotors[l][1], i.rotors[l][2]);
     n("gimbalYaw", "body", i.gimbal[0], i.gimbal[1], i.gimbal[2]), n("ball", "gimbalYaw", i.ball[0], i.ball[1], i.ball[2]), n("lamp", "ball", i.lamp[0], i.lamp[1], i.lamp[2]), n("gun", "body", i.gun[0], i.gun[1], i.gun[2]), n("strobeG", "body", 0, 0, 0), n("strobeR", "body", 0, 0, 0), n("strobeW", "body", 0, 0, 0);
-    let s = (l, c, u, h, f) => e.add(l, c, u, h, f);
+    const s = (l: string, c: string, u: THREE.BufferGeometry, h?: Vec3Input, f?: boolean) => e.add(l, c, u, h, f);
     s("shell", "body", Ce(Ur(1, 20, 12, .118, .074, .27), 0, .02, 0), Ss), s("shell", "body", Ce(ot(1, .9, 1, 20), 0, .02, .165, va, 0, 0, [.094, .05, .06]), Ts), s("shell", "body", Ce(ot(1, 1, 1, 20), 0, .02, -.02, va, 0, 0, [.121, .012, .0765]), s0), s("shell", "body", Ce(ft(.118, .014, .2, .005), 0, .089, -.03), vm), s("shell", "body", Ce(ft(.03, .006, .2, .002), 0, .0975, -.03), Ts);
     for (let l of [-.05, .05])
         for (let c of [-.12, .06]) s("metal", "body", Yv(l, .097, c), Yn);
@@ -369,7 +256,7 @@ function j_() {
     return r.extra = a, r
 }
 
-var Zv = {
+export const Zv = {
         hp: 45,
         boltDamage: 7,
         boltSpeed: 70,
@@ -401,13 +288,13 @@ var Zv = {
     J_ = new THREE.Vector3(0, -1, 0),
     ym = [8, 4, .7],
     UC = [14, 1, .35],
-    K_ = (i, e) => {
+    K_ = (i: number, e: number): number => {
         let t = (i - e) % (Math.PI * 2);
         return t > Math.PI ? t -= Math.PI * 2 : t < -Math.PI && (t += Math.PI * 2), t
     },
-    bl = (i, e, t) => i < e ? e : i > t ? t : i;
+    bl = (i: number, e: number, t: number): number => i < e ? e : i > t ? t : i;
 
-function Q_(i, e, t, n) {
+export function Q_(i: EnemyManagerHandle, e: RigBuildResult, t: EnemyMaterials, n: number): InternalEnemyInstance {
     let s = i.G,
         o = i.rng,
         r = t.lensBase.clone(),
@@ -421,10 +308,10 @@ function Q_(i, e, t, n) {
         }, {
             radius: .9,
             center: [0, 0, 0],
-            extra: {
+            extra: e.extra ? {
                 def: e.extra,
                 radius: 10
-            }
+            } : null
         }),
         l = a.bones;
     a.group.rotation.order = "YXZ", a.group.visible = !1;
@@ -439,7 +326,7 @@ function Q_(i, e, t, n) {
     f.rotateX(-Math.PI / 2), f.rotateY(Math.PI);
     let p = new THREE.Mesh(f, c.material);
     p.position.set(0, .0985, -.085), p.castShadow = !1, p.receiveShadow = !0, l.body.add(p);
-    let d = {
+    const d: InternalEnemyInstance & { gy: number; gp: number; [key: string]: any } = {
         id: 0,
         type: "gull",
         pos: a.group.position,
@@ -493,17 +380,17 @@ function Q_(i, e, t, n) {
         loop: null,
         sweep: 0,
         thr: 1,
-        damage(y, b, m, A) {
+        damage(y: number, b: THREE.Vector3, m?: THREE.Vector3, A?: string) {
             return d.alive ? (d.hp -= y, s.events.emit("enemy:hit", {
                 enemy: d,
                 point: b,
                 part: A || "body"
             }), m && (d.vel.addScaledVector(m, Math.min(3, y * .09)), d.roll += (o() - .5) * .5, d.pitch += (o() - .5) * .4), i.provoke(d), d.hp <= 0 ? (v(m), !0) : !1) : !1
         },
-        _activate(y, b = {}) {
+        _activate(y: THREE.Vector3, b: Record<string, any> = {}) {
             d.active = !0, d.alive = !0, d.hp = Pn.hp, d.passive = !!b.passive, d.pos.copy(y), d.home.copy(y), d.vel.set(0, 0, 0), d.yaw = b.yaw ?? o() * 6.283, d.pitch = d.roll = 0, d.mode = b.state === "alert" ? "investigate" : "patrol", d.modeT = 8, d.lastKnown.copy(b.target || (s.player ? s.player.pos : y)), d.los = !1, d.seeT = d.noSeeT = 0, d.exposure = 0, d.senseT = o() * .2, d.hasToken = !1, d.orbitDir = o() < .5 ? 1 : -1, d.orbitR = Pn.rangeMin + 2 + o() * (Pn.rangeMax - Pn.rangeMin - 5), d.alt = b.hover ?? Pn.altMin + .8 + o() * (Pn.altMax - Pn.altMin - 1.6), d.hoverFixed = b.hover != null, d.patrolR = b.patrolRadius ?? 4 + o() * 5, d.phase = o() * 6.283, d.orbitA = o() * 6.283, d.ceil = 1e9, d.flipT = 3 + o() * 4, d.atk = "idle", d.cool = 1 + o() * 1.5, d.dieT = 0, d.spin = 0, d.lostRotor = -1, d.flare = 0, d.thr = 1;
             for (let m = 0; m < 4; m++) l["rotor" + m].scale.setScalar(1);
-            if (l.lamp.scale.setScalar(1), l.body.rotation.set(0, 0, 0), a.group.visible = !0, a.group.rotation.set(0, d.yaw, 0), s.audio && s.audio.loop && !d.loop) try {
+            if (l.lamp.scale.setScalar(1), l.body.rotation.set(0, 0, 0), a.group.visible = !0, a.group.rotation.set(0, d.yaw, 0), s.audio && Boolean(s.audio.loop) && !d.loop) try {
                 d.loop = s.audio.loop("gull_rotor", {
                     pos: d.pos,
                     gain: .5
@@ -520,7 +407,7 @@ function Q_(i, e, t, n) {
                 d.loop = null
             }
         },
-        _raycast(y, b, m, A) {
+        _raycast(y: THREE.Vector3, b: THREE.Vector3, m: number, A: RayHitAccum) {
             let E = y.x - d.pos.x,
                 w = (y.y - d.pos.y + .03) * 2.3,
                 S = y.z - d.pos.z,
@@ -535,12 +422,12 @@ function Q_(i, e, t, n) {
             let C = (-U - Math.sqrt(D)) / q;
             return C < 0 || C > m || C >= A.dist ? !1 : (A.dist = C, A.part = "body", A.enemy = d, A.point.copy(y).addScaledVector(b, C), A.normal.copy(A.point).sub(d.pos), A.normal.y *= 2.3, A.normal.normalize(), !0)
         },
-        _update(y) {
+        _update(y: number) {
             d.alive ? x(y) : g(y)
         }
     };
 
-    function v(y) {
+    function v(y?: THREE.Vector3) {
         d.alive = !1, i.releaseToken(d), d.dieT = 0, d.lostRotor = Math.floor(o() * 4), l["rotor" + d.lostRotor].scale.setScalar(1e-4), $o.set(xm.rotors[d.lostRotor][0], .05, xm.rotors[d.lostRotor][2]).applyAxisAngle(Hf, d.yaw).add(d.pos), s.fx.sparks($o, Hf, 14), s.fx.debris($o, {
             count: 3
         }), s.fx.smoke($o, {
@@ -553,7 +440,7 @@ function Q_(i, e, t, n) {
         })
     }
 
-    function g(y) {
+    function g(y: number) {
         d.dieT += y, d.vel.y -= 9.5 * y, d.vel.x *= 1 - .4 * y, d.vel.z *= 1 - .4 * y, d.spin += Math.sign(d.spin) * 7 * y, d.yaw += d.spin * y, d.roll += d.spin * .35 * y, d.pitch += .9 * y;
         let b = d.vel.length(),
             m = b * y,
@@ -573,7 +460,7 @@ function Q_(i, e, t, n) {
         }), o() < .5 && ($o.set(o() - .5, o(), o() - .5).normalize(), s.fx.sparks(d.pos, $o, 3))), d.loop && (d.loop.setPos(d.pos), d.loop.setPitch(Math.max(.4, 1.25 - d.dieT * .4)), d.loop.setGain(.5)), A && (s.fx.explosion(d.pos, 1.2), s.combat && s.combat.explode && s.combat.explode(d.pos, Pn.explodeRadius, Pn.explodeDamage, "enemy"), i.retire(d))
     }
 
-    function x(y) {
+    function x(y: number) {
         let b = s.player,
             m = i.t;
         d.fwd.set(Math.sin(d.yaw), 0, Math.cos(d.yaw)), d.sensor.set(0, -.17, .27).applyAxisAngle(Hf, d.yaw).add(d.pos), i.think(d, y, .4);
@@ -694,7 +581,7 @@ function Q_(i, e, t, n) {
     return d
 }
 
-var Kv = {
+export const Kv = {
         hp: 140,
         shotDamage: 5,
         burst: 4,
@@ -716,39 +603,31 @@ var Kv = {
         lungeSpeed: 9.5,
         replan: .6,
         smokeBelow: .4
-    },
-    Gt = Kv,
-    ni = $v,
-    ps = new THREE.Vector3,
-    ru = new THREE.Vector3,
-    Po = new THREE.Vector3,
-    Io = new THREE.Vector3,
-    eM = new THREE.Vector3,
-    Vf = new THREE.Vector3,
-    jv = new THREE.Vector3(0, 1, 0),
-    bm = {
-        abd: 0,
-        hip: 0,
-        knee: 0,
-        reach: 0
-    },
-    _m = [8, 4, .7],
-    NC = [14, 1, .35],
-    Mm = (i, e) => {
+    };
+const Gt = Kv;
+const ni = $v;
+const ps = new THREE.Vector3;
+const ru = new THREE.Vector3;
+const Po = new THREE.Vector3;
+const Io = new THREE.Vector3;
+const eM = new THREE.Vector3;
+const Vf = new THREE.Vector3;
+const jv = new THREE.Vector3(0, 1, 0);
+const bm: LegIKOut = { abd: 0, hip: 0, knee: 0, reach: 0 };
+const _m = [8, 4, .7];
+const NC = [14, 1, .35];
+const Mm = (i: number, e: number): number => {
         let t = (i - e) % (Math.PI * 2);
         return t > Math.PI ? t -= Math.PI * 2 : t < -Math.PI && (t += Math.PI * 2), t
-    },
-    uo = (i, e, t) => i < e ? e : i > t ? t : i,
-    wm = [
+    };
+const uo = (i: number, e: number, t: number): number => i < e ? e : i > t ? t : i;
+const wm = [
         [0, 3],
         [1, 2]
     ];
 
-function xa(i, e, t, n, s) {
-    return i.v += ((e - i.x) * t - i.v * n) * s, i.x += i.v * s, i.x
-}
 
-function iM(i, e, t, n) {
+export function iM(i: EnemyManagerHandle, e: RigBuildResult, t: EnemyMaterials, n: number): InternalEnemyInstance {
     let s = i.G,
         o = i.rng,
         r = t.lensBase.clone(),
@@ -763,9 +642,9 @@ function iM(i, e, t, n) {
         }),
         l = a.bones;
     a.group.visible = !1;
-    let c = [],
-        u = [],
-        h = [];
+    const c: THREE.Bone[] = [],
+        u: THREE.Bone[] = [],
+        h: THREE.Bone[] = [];
     for (let T = 0; T < 4; T++) c.push(l["abd" + ni.legs[T]]), u.push(l["thigh" + ni.legs[T]]), h.push(l["shin" + ni.legs[T]]);
     let f = s.mats.label("H-" + String(n + 3).padStart(2, "0"), {
             color: "black",
@@ -787,7 +666,7 @@ function iM(i, e, t, n) {
             to: new THREE.Vector3,
             slide: new THREE.Vector3
         })),
-        m = {
+        m: InternalEnemyInstance & { sink: number; [key: string]: any } = {
             id: 0,
             type: "hound",
             pos: a.group.position,
@@ -881,7 +760,7 @@ function iM(i, e, t, n) {
             loop: null,
             prevSpeed: 0,
             maxSpeed: Gt.patrolSpeed,
-            damage(T, D, C, G) {
+            damage(T: number, D: THREE.Vector3, C?: THREE.Vector3, G?: string) {
                 if (!m.alive) return !1;
                 if (m.hp -= T, s.events.emit("enemy:hit", {
                         enemy: m,
@@ -897,11 +776,11 @@ function iM(i, e, t, n) {
                 }
                 return i.provoke(m), m.hp <= 0 ? (q(C), !0) : !1
             },
-            _activate(T, D = {}) {
+            _activate(T: THREE.Vector3, D: Record<string, any> = {}) {
                 m.active = !0, m.alive = !0, m.wreck = !1, m.hp = Gt.hp, m.passive = !!D.passive, m.sink = 0, m.pos.copy(T), m.pos.y = s.physics.groundHeight(T.x, T.z, T.y + 1), m.home.copy(m.pos), m.yaw = D.yaw ?? o() * 6.283, m.speed = 0, m.yawRate = 0, m.push.set(0, 0, 0), m.mode = D.state === "alert" ? "investigate" : "patrol", m.modeT = 10, m.modeSeen = m.mode, m.lastKnown.copy(D.target || (s.player ? s.player.pos : T)), m.los = !1, m.seeT = m.noSeeT = 0, m.exposure = 0, m.senseT = o() * .2, m.hasToken = !1, m.patrolR = D.patrolRadius ?? 7, m.patrolLine = D.patrolLine || null, m.patrolI = 0, m.es = "move", m.cool = .6 + o(), m.lungeCd = .3, m.path = null, m.hasGoal = !1, m.waitT = o() * 1.5, m.planT = 0, m.sw = -1, m.idleT = 0, m.crouch = 0, m.feelT = 0, m.blocked = !1, m.flare = 0, m.phase = o() * 6.283, m.dieT = 0, m.tyaw = m.hyaw = 0, m.tpitch = m.hpitch = 0;
                 for (let C of [m.sY, m.sP, m.sR, m.sL, m.sA, m.sA2]) C.x = 0, C.v = 0;
                 for (let C = 0; C < 4; C++) A(b[C].p, C, m.pos.x, m.pos.z, m.yaw);
-                if (l.neck.rotation.set(0, 0, 0), l.gun.rotation.set(0, 0, 0), a.group.visible = !0, O(.016), s.audio && s.audio.loop && !m.loop) try {
+                if (l.neck.rotation.set(0, 0, 0), l.gun.rotation.set(0, 0, 0), a.group.visible = !0, O(.016), s.audio && Boolean(s.audio.loop) && !m.loop) try {
                     m.loop = s.audio.loop("hound_servo", {
                         pos: m.pos,
                         gain: 0
@@ -918,7 +797,7 @@ function iM(i, e, t, n) {
                     m.loop = null
                 }
             },
-            _raycast(T, D, C, G) {
+            _raycast(T: THREE.Vector3, D: THREE.Vector3, C: number, G: RayHitAccum) {
                 let j = !1;
                 sM(T, D, m.headPos, .155, C, G) && (G.part = "weak", G.enemy = m, j = !0);
                 let N = Math.cos(m.yaw),
@@ -926,12 +805,12 @@ function iM(i, e, t, n) {
                     K = m.pos.y + ni.stand + m.sY.x - m.crouch;
                 return ps.set(m.pos.x - Q * .45, K + .03, m.pos.z - N * .45), ru.set(m.pos.x + Q * .47, K + .03, m.pos.z + N * .47), nM(T, D, ps, ru, .27, C, G) && (G.part = "body", G.enemy = m, j = !0), ps.y = ru.y = m.pos.y + (K - m.pos.y) * .45, nM(T, D, ps, ru, .25, C, G) && (G.part = "body", G.enemy = m, j = !0), j
             },
-            _update(T) {
+            _update(T: number) {
                 m.alive ? S(T) : U(T)
             }
         };
 
-    function A(T, D, C, G, j) {
+    function A(T: THREE.Vector3, D: number, C: number, G: number, j: number): THREE.Vector3 {
         let N = ni.side[D] * ni.footX,
             Q = ni.footZ[D],
             K = Math.cos(j),
@@ -939,7 +818,7 @@ function iM(i, e, t, n) {
         return T.set(C + N * K + Q * ie, 0, G - N * ie + Q * K), T
     }
 
-    function _(T, D) {
+    function _(T: THREE.Vector3, D = false) {
         !D && m.hasGoal && m.goal.distanceToSquared(T) < .25 || (m.goal.copy(T), m.hasGoal = !0, m.planT = 0, m.stuckT = 0)
     }
 
@@ -954,7 +833,7 @@ function iM(i, e, t, n) {
         m.path = T && T.length ? T : null, m.wp = 0, m.path && m.path.length > 1 && m.path[0].distanceToSquared(m.pos) < .36 && (m.wp = 1)
     }
 
-    function E(T, D) {
+    function E(T: number, D: number): boolean {
         if (!m.hasGoal) return m.maxSpeed = 0, !0;
         m.planT -= T, m.planT <= 0 && M();
         let C = m.goal;
@@ -978,7 +857,7 @@ function iM(i, e, t, n) {
         if (!T) return;
         let D = 1 / 0,
             C = T.eye || T.pos,
-            G = (Q, K) => {
+            G = (Q: THREE.Vector3, K: number) => {
                 let ie = Math.hypot(Q.x - T.pos.x, Q.z - T.pos.z);
                 if (ie < Gt.rangeMin || ie > Gt.rangeMax || s.physics.nav.isWalkable && !s.physics.nav.isWalkable(Q.x, Q.z)) return;
                 let F = Math.hypot(Q.x - m.pos.x, Q.z - m.pos.z) * .9 + K + o() * 3,
@@ -1010,7 +889,7 @@ function iM(i, e, t, n) {
         D === 1 / 0 && m.firePos.copy(m.pos), m.firePlayer.copy(T.pos), _(m.firePos, !0), m.es = "move", m.esT = 0, m.moveT = 0, m.bursts = 0
     }
 
-    function S(T) {
+    function S(T: number) {
         let D = s.player,
             C = i.t;
         m.fwd.set(Math.sin(m.yaw), 0, Math.cos(m.yaw)), m.sensor.copy(m.headPos), i.think(m, T, .55), m.mode !== m.modeSeen && (m.modeSeen = m.mode, m.hasGoal = !1, m.path = null, m.waitT = 0, m.mode === "engage" ? w() : (m.es === "tele" || m.es === "burst") && (i.releaseToken(m), m.es = "move")), m.wantYaw = m.yaw, m.maxSpeed = 0, m.cool -= T, m.lungeCd -= T;
@@ -1150,7 +1029,7 @@ function iM(i, e, t, n) {
         }), o() < .2 && s.fx.sparks(ps, jv, 3))), m.loop && (m.loop.setPos(m.pos), m.loop.setGain(uo(.12 + m.speed * .12 + Math.abs(m.yawRate) * .1, 0, .8)), m.loop.setPitch(.8 + m.speed * .08))
     }
 
-    function z(T) {
+    function z(T: { pos: THREE.Vector3 }) {
         let D = Math.cos(m.yaw + m.tyaw),
             C = Math.sin(m.yaw + m.tyaw);
         Io.setFromMatrixPosition(l.gun.matrixWorld), (Io.lengthSq() < 1e-6 || Math.abs(Io.x - m.pos.x) > 2) && Io.set(m.pos.x, m.pos.y + ni.stand + .25, m.pos.z), Vf.set(T.pos.x, T.pos.y + 1, T.pos.z), Po.copy(Vf).sub(Io).normalize(), m.muzzle.copy(Io).addScaledVector(Po, .43);
@@ -1175,7 +1054,7 @@ function iM(i, e, t, n) {
         }), m.sP.v += 1.1, m.sY.v -= .25
     }
 
-    function H(T) {
+    function H(T: number) {
         let D = Math.sin(m.yaw) * m.speed + m.push.x,
             C = Math.cos(m.yaw) * m.speed + m.push.z,
             G = m.speed > .15 || Math.abs(m.yawRate) > .25;
@@ -1222,7 +1101,7 @@ function iM(i, e, t, n) {
         }
     }
 
-    function O(T) {
+    function O(T: number) {
         let D = Math.cos(m.yaw),
             C = Math.sin(m.yaw),
             G = (b[0].p.y + b[1].p.y) * .5,
@@ -1262,7 +1141,7 @@ function iM(i, e, t, n) {
         a.group.updateMatrixWorld(!0), m.headPos.setFromMatrixPosition(l.head.matrixWorld)
     }
 
-    function q(T) {
+    function q(T?: THREE.Vector3) {
         m.alive = !1, i.releaseToken(m), m.dieT = 0, m.vy = 0, m.es = "move", l.beacon.scale.setScalar(1e-4), m.dieRoll = (o() < .5 ? -1 : 1) * (.25 + o() * .3), m.diePitch = (o() - .5) * .25, m.sR.v += m.dieRoll * 3, m.sP.v += (o() - .5) * 2;
         for (let D = 0; D < 4; D++) {
             let C = b[D];
@@ -1281,7 +1160,7 @@ function iM(i, e, t, n) {
         }), i.addWreck(m)
     }
 
-    function U(T) {
+    function U(T: number) {
         if (m.sink > 0) {
             m.sink += T, m.pos.y -= .22 * T, m.sink > 3.2 && i.retire(m);
             return
@@ -1328,512 +1207,13 @@ function iM(i, e, t, n) {
     return m
 }
 
-function sM(i, e, t, n, s, o) {
-    let r = i.x - t.x,
-        a = i.y - t.y,
-        l = i.z - t.z,
-        c = r * e.x + a * e.y + l * e.z,
-        u = r * r + a * a + l * l - n * n,
-        h = c * c - u;
-    if (h < 0) return !1;
-    let f = -c - Math.sqrt(h);
-    return f < 0 || f > s || f >= o.dist ? !1 : (o.dist = f, o.point.copy(i).addScaledVector(e, f), o.normal.copy(o.point).sub(t).normalize(), !0)
-}
-
-var au = new THREE.Vector3,
-    Jv = new THREE.Vector3,
-    tM = new THREE.Vector3;
-
-function nM(i, e, t, n, s, o, r) {
-    au.copy(n).sub(t), Jv.copy(i).sub(t);
-    let a = au.dot(au),
-        l = au.dot(e),
-        c = au.dot(Jv),
-        u = e.dot(Jv),
-        h = a - l * l,
-        f = h > 1e-8 ? (c - l * u) / h : 0;
-    return f = f < 0 ? 0 : f > 1 ? 1 : f, tM.copy(t).addScaledVector(au, f), sM(i, e, tM, s, o, r)
-}
-
-var Ui = {
-        gull: Zv,
-        hound: Kv,
-        sightRange: 45,
-        sightCone: 200,
-        loseSight: 4,
-        searchTime: 8,
-        hearRadius: 45,
-        maxTokens: 2,
-        maxTokensCrowd: 3,
-        tokenGap: 1.25,
-        exposureUp: .1,
-        exposureDown: .45,
-        poolGulls: 10,
-        poolHounds: 8,
-        maxWrecks: 5,
-        maxBolts: 32
-    },
-    BC = Math.cos(Ui.sightCone / 2 * Math.PI / 180),
-    oM = new THREE.Vector3,
-    pz = new THREE.Vector3,
-    Qv = new THREE.Vector3,
-    rM = new THREE.Quaternion,
-    aM = new THREE.Matrix4,
-    lM = new THREE.Vector3(1, 1, 1),
-    OC = new THREE.Vector3(0, 0, 1),
-    mz = new THREE.Vector3(0, -1, 0),
-    cM = new THREE.Vector3,
-    uM = new THREE.Vector3;
-
-async function Em(i) {
-    let e = il(+(i.params && i.params.eseed || 9001)),
-        t = [],
-        n = [],
-        s = new THREE.Group;
-    s.name = "enemies", i.scene.add(s);
-    let o = i.mats.emissive(16777215, 1),
-        r = o && o.isMeshBasicMaterial ? o.clone() : new THREE.MeshBasicMaterial;
-    r.color.setRGB(1, 1, 1), r.vertexColors = !0, r.needsUpdate = !0;
-    let a = i.mats.emissive(16752704, 6),
-        l = a && a.isMeshBasicMaterial ? a : new THREE.MeshBasicMaterial({
-            color: 16752704
-        }),
-        c = o && o.toneMapped !== void 0 ? o.toneMapped : !0,
-        u = {
-            shell: i.mats.get("armor_white", {
-                triplanar: !0,
-                vertexColors: !0
-            }),
-            metal: i.mats.get("gunmetal", {
-                triplanar: !0,
-                vertexColors: !0
-            }),
-            glow: r,
-            lensBase: l,
-            disc: new THREE.MeshBasicMaterial({
-                color: 789775,
-                transparent: !0,
-                opacity: .42,
-                depthWrite: !1,
-                side: THREE.DoubleSide,
-                toneMapped: c
-            }),
-            cone: new THREE.ShaderMaterial({
-                uniforms: {
-                    uColor: {
-                        value: new THREE.Color(1, .9, .74)
-                    },
-                    uGain: {
-                        value: .085
-                    }
-                },
-                vertexShader: `
-    #include <common>
-    #include <skinning_pars_vertex>
-    varying float vT; varying vec3 vN; varying vec3 vV;
-    void main() {
-      #include <beginnormal_vertex>
-      #include <skinbase_vertex>
-      #include <skinnormal_vertex>
-      #include <begin_vertex>
-      #include <skinning_vertex>
-      vec4 mv = modelViewMatrix * vec4(transformed, 1.0);
-      vN = normalMatrix * objectNormal; vV = -mv.xyz; vT = 1.0 - uv.y;
-      gl_Position = projectionMatrix * mv;
-    }`,
-                fragmentShader: `
-    uniform vec3 uColor; uniform float uGain;
-    varying float vT; varying vec3 vN; varying vec3 vV;
-    void main() {
-      float f = abs(dot(normalize(vN), normalize(vV)));
-      f = f * f * (3.0 - 2.0 * f);
-      float t = clamp(vT, 0.0, 1.0);
-      float k = pow(1.0 - t, 1.7) * (0.35 + 0.65 * smoothstep(0.0, 0.06, t));
-      gl_FragColor = vec4(uColor * (uGain * f * k), 1.0);
-    }`,
-                transparent: !0,
-                blending: THREE.AdditiveBlending,
-                depthWrite: !1,
-                side: THREE.DoubleSide,
-                fog: !1
-            })
-        },
-        h = {
-            G: i,
-            rng: e,
-            list: t,
-            t: 0,
-            playerSpeed: 0,
-            tokens: 0,
-            tokenT: -9,
-            lastType: "",
-            wantT: {
-                gull: -9,
-                hound: -9
-            },
-            mergeSimple: T => sa(T, !1),
-            requestToken(T) {
-                if (T.hasToken) return !0;
-                let D = 0;
-                for (let Q of t) Q.alive && D++;
-                let C = D > 5 ? Ui.maxTokensCrowd : Ui.maxTokens,
-                    G = h.t - h.tokenT,
-                    j = T.type === "gull" ? "hound" : "gull",
-                    N = h.lastType === T.type && h.t - h.wantT[j] < .5 && G < Ui.tokenGap * 2.2;
-                return h.tokens >= C || G < Ui.tokenGap || N ? (h.wantT[T.type] = h.t, !1) : (h.tokens++, h.tokenT = h.t, h.lastType = T.type, T.hasToken = !0, !0)
-            },
-            releaseToken(T) {
-                T.hasToken && (T.hasToken = !1, h.tokens = Math.max(0, h.tokens - 1))
-            },
-            think(T, D, C) {
-                let G = i.player;
-                if (T.passive || !G) {
-                    T.los = !1;
-                    return
-                }
-                if (T.senseT -= D, T.senseT <= 0) {
-                    T.senseT = .11 + e() * .08;
-                    let j = !1;
-                    if (G.alive !== !1) {
-                        let N = G.eye || G.pos,
-                            Q = N.x - T.sensor.x,
-                            K = N.y - T.sensor.y,
-                            ie = N.z - T.sensor.z,
-                            F = Math.hypot(Q, K, ie);
-                        if (F < Ui.sightRange) {
-                            let X = Math.hypot(Q, ie) || 1e-4,
-                                ne = (Q * T.fwd.x + ie * T.fwd.z) / X;
-                            (T.mode === "engage" || ne > BC || F < 3.5) && (j = i.physics.lineOfSight(T.sensor, N))
-                        }
-                    }
-                    T.los = j
-                }
-                T.los ? (T.seeT += D, T.noSeeT = 0, T.lastKnown.copy(G.pos), T.exposure = Math.min(1, T.exposure + D * Ui.exposureUp)) : (T.noSeeT += D, T.seeT = Math.max(0, T.seeT - D * .6), T.exposure = Math.max(0, T.exposure - D * Ui.exposureDown)), T.mode === "engage" ? (T.noSeeT > Ui.loseSight || G.alive === !1) && (T.mode = "search", T.modeT = Ui.searchTime + e() * 3, h.releaseToken(T)) : T.los && T.seeT > (T.mode === "patrol" ? C : C * .45) ? (T.mode = "engage", T.noSeeT = 0, i.events.emit("enemy:alert", {
-                    enemy: T
-                }), h.rally(T.pos, 18, G.pos, T)) : T.mode !== "patrol" && (T.modeT -= D, T.modeT <= 0 && (T.mode = "patrol", T.home.x = T.pos.x, T.home.z = T.pos.z))
-            },
-            rally(T, D, C, G) {
-                for (let j of t) j === G || !j.alive || j.passive || j.mode === "engage" || j.pos.distanceToSquared(T) > D * D || (j.lastKnown.copy(C), j.mode = "investigate", j.modeT = 9 + e() * 4)
-            },
-            provoke(T) {
-                let D = i.player;
-                !D || T.passive || !T.alive || (T.mode !== "engage" && (T.lastKnown.copy(D.pos), T.mode = "investigate", T.modeT = 10, T.seeT = 1, T.senseT = 0), h.rally(T.pos, 20, D.pos, T))
-            },
-            fireBolt(T, D, C) {
-                let G = null;
-                for (let j = 0; j < g.length; j++)
-                    if (!g[j].on) {
-                        G = g[j];
-                        break
-                    } G && (G.on = !0, G.life = 1.3, G.pos.copy(T), G.dir.copy(D), G.from.copy(T), G.len = 0)
-            },
-            addWreck(T) {
-                for (n.push(T); n.length > Ui.maxWrecks;) {
-                    let D = n.shift();
-                    D.active && (D.sink = .001)
-                }
-            },
-            retire(T) {
-                T._deactivate();
-                let D = t.indexOf(T);
-                D >= 0 && t.splice(D, 1), D = n.indexOf(T), D >= 0 && n.splice(D, 1)
-            }
-        },
-        f = j_(),
-        p = Z_(),
-        d = [],
-        v = [];
-    for (let T = 0; T < Ui.poolGulls; T++) {
-        let D = Q_(h, f, u, T);
-        d.push(D), s.add(D.rig.group)
-    }
-    for (let T = 0; T < Ui.poolHounds; T++) {
-        let D = iM(h, p, u, T);
-        v.push(D), s.add(D.rig.group)
-    }
-    let g = [];
-    for (let T = 0; T < Ui.maxBolts; T++) g.push({
-        on: !1,
-        life: 0,
-        len: 0,
-        pos: new THREE.Vector3,
-        dir: new THREE.Vector3,
-        from: new THREE.Vector3
-    });
-    let x = new THREE.CylinderGeometry(.016, .03, 1, 6, 1);
-    x.rotateX(Math.PI / 2), x.translate(0, 0, -.5);
-    let y = i.mats.emissive(16738858, 14),
-        b = y && y.isMeshBasicMaterial ? y : new THREE.MeshBasicMaterial({
-            color: new THREE.Color(16738858).multiplyScalar(14)
-        }),
-        m = new THREE.InstancedMesh(x, b, Ui.maxBolts);
-    m.frustumCulled = !1, m.castShadow = !1, m.receiveShadow = !1, m.count = 0, m.instanceMatrix.setUsage(THREE.DynamicDrawUsage), s.add(m);
-    let A = {
-        point: new THREE.Vector3,
-        normal: new THREE.Vector3,
-        dist: 0,
-        surface: "concrete",
-        enemy: null,
-        part: null,
-        dir: new THREE.Vector3,
-        from: "enemy"
-    };
-
-    function _(T) {
-        let D = i.player,
-            C = 0;
-        for (let G = 0; G < g.length; G++) {
-            let j = g[G];
-            if (!j.on) continue;
-            let N = Ui.gull.boltSpeed * T;
-            j.life -= T;
-            let Q = i.physics.raycast(j.pos, j.dir, N),
-                K = Q ? Q.dist : N,
-                ie = !1;
-            if (D && D.alive !== !1 && (oM.copy(j.pos).addScaledVector(j.dir, K), cM.set(D.pos.x, D.pos.y + .35, D.pos.z), uM.set(D.pos.x, D.pos.y + (D.crouching ? 1 : 1.5), D.pos.z), HC(j.pos, oM, cM, uM) < .36 * .36 && (ie = !0)), ie) {
-                D.damage(Ui.gull.boltDamage, j.from), j.on = !1;
-                continue
-            }
-            if (Q) {
-                A.point.copy(Q.point), A.normal.copy(Q.normal), A.dist = Q.dist, A.surface = Q.surface, A.dir.copy(j.dir), i.events.emit("impact", A), j.on = !1;
-                continue
-            }
-            if (j.life <= 0) {
-                j.on = !1;
-                continue
-            }
-            j.pos.addScaledVector(j.dir, N), j.len = Math.min(1.5, j.len + N), rM.setFromUnitVectors(OC, j.dir), lM.set(1, 1, Math.max(.2, j.len)), aM.compose(j.pos, rM, lM), m.setMatrixAt(C++, aM)
-        }(C || m.count) && (m.count = C, m.instanceMatrix.needsUpdate = !0)
-    }
-    let M = null,
-        E = !1,
-        w = 0,
-        S = new THREE.Vector3,
-        z = 0;
-
-    function H(T) {
-        if (!E) {
-            E = !0;
-            try {
-                M = i.render && i.render.lightPool && i.render.lightPool.acquire ? i.render.lightPool.acquire() : null
-            } catch {
-                M = null
-            }
-            M && M.light && (M.light.color.setRGB(1, .9, .75), M.light.distance = 9)
-        }
-        if (!M || !M.light) return;
-        let D = null,
-            C = 3600,
-            G = i.camera ? i.camera.position : null;
-        for (let N of t) {
-            if (N.type !== "gull" || !N.alive) continue;
-            let Q = G ? N.pos.distanceToSquared(G) : 0;
-            Q < C && (C = Q, D = N)
-        }
-        let j = 0;
-        if (D) {
-            if (w -= T, w <= 0) {
-                w = .1;
-                let N = D.yaw + D.gy,
-                    Q = Math.cos(D.gp);
-                Qv.set(Math.sin(N) * Q, -Math.sin(D.gp), Math.cos(N) * Q).normalize();
-                let K = i.physics.raycast(D.sensor, Qv, 14);
-                S.copy(D.sensor).addScaledVector(Qv, (K ? K.dist : 8) - .6), z = K ? 1 : .3
-            }
-            j = 26 * z, M.light.position.lerp(S, 1 - Math.exp(-12 * T))
-        }
-        M.light.intensity += (j - M.light.intensity) * (1 - Math.exp(-8 * T))
-    }
-    let O = 1,
-        q = 0,
-        U = {
-            list: t,
-            TUNE: Ui,
-            spawn(T, D, C = {}) {
-                let G = T === "gull" ? d : T === "hound" ? v : null;
-                if (!G) return null;
-                let j = null;
-                for (let N of G)
-                    if (!N.active) {
-                        j = N;
-                        break
-                    } if (!j && T === "hound" && n.length) {
-                    let N = n[0];
-                    h.retire(N), j = N
-                }
-                return j ? (j.id = O++, t.push(j), j._activate(D, C), i.events.emit("enemy:spawn", {
-                    enemy: j
-                }), j) : null
-            },
-            raycast(T, D, C = 300) {
-                let G = null;
-                for (let j = 0; j < t.length; j++) {
-                    let N = t[j];
-                    if (!N.alive) continue;
-                    let Q = N.pos.x - T.x,
-                        K = N.pos.y + (N.type === "hound" ? .6 : 0) - T.y,
-                        ie = N.pos.z - T.z,
-                        F = Q * D.x + K * D.y + ie * D.z;
-                    F < -1.5 || F > C + 1.5 || Q * Q + K * K + ie * ie - F * F > 1.7 || (G || (G = {
-                        dist: 1 / 0,
-                        point: new THREE.Vector3,
-                        normal: new THREE.Vector3,
-                        enemy: null,
-                        part: "body"
-                    }), N._raycast(T, D, C, G))
-                }
-                return G && G.enemy ? G : null
-            },
-            aliveCount() {
-                let T = 0;
-                for (let D of t) D.alive && T++;
-                return T
-            },
-            clear() {
-                for (let T of d) T.active && T._deactivate();
-                for (let T of v) T.active && T._deactivate();
-                t.length = 0, n.length = 0, h.tokens = 0;
-                for (let T of g) T.on = !1;
-                m.count = 0, M && M.light && (M.light.intensity = 0)
-            },
-            alert(T, D = 40) {
-                for (let C of t) !C.alive || C.passive || C.mode === "engage" || C.pos.distanceToSquared(T) > D * D || (C.lastKnown.copy(T), C.lastKnown.y = Math.max(0, T.y - 1.6), C.mode === "patrol" && i.events.emit("enemy:alert", {
-                    enemy: C,
-                    noise: !0
-                }), C.mode = "investigate", C.modeT = 9 + e() * 4)
-            },
-            update(T) {
-                if (T <= 0) return;
-                T > .05 && (T = .05), h.t += T, q -= T;
-                let D = i.player;
-                if (D) {
-                    let C = D.vel ? Math.hypot(D.vel.x, D.vel.z) : D.speed || 0;
-                    h.playerSpeed += (C - h.playerSpeed) * (1 - Math.exp(-6 * T))
-                }
-                for (let C = t.length - 1; C >= 0; C--) t[C]._update(T);
-                _(T), H(T)
-            },
-            debug: {
-                ctx: h,
-                gulls: d,
-                hounds: v,
-                wrecks: n,
-                bolts: g,
-                mats: u,
-                tris: {
-                    gull: f.tris + f.extra.tris,
-                    hound: p.tris
-                }
-            }
-        };
-    return i.events.on("weapon:fire", T => {
-        if (q > 0) return;
-        q = .3;
-        let D = T && (T.origin || T.muzzle) || i.player && i.player.pos;
-        D && U.alert(D, Ui.hearRadius)
-    }), i.events.on("explosion", T => {
-        T && T.pos && U.alert(T.pos, 30)
-    }), i.events.on("game:state", T => {
-        T && T.state === "title" && U.clear()
-    }), U
-}
-
-var o0 = new THREE.Vector3,
-    r0 = new THREE.Vector3,
-    a0 = new THREE.Vector3;
-
-function HC(i, e, t, n) {
-    o0.copy(e).sub(i), r0.copy(n).sub(t), a0.copy(i).sub(t);
-    let s = o0.dot(o0),
-        o = r0.dot(r0),
-        r = r0.dot(a0),
-        a, l;
-    if (s <= 1e-9 && o <= 1e-9) return a0.dot(a0);
-    if (s <= 1e-9) a = 0, l = Math.min(1, Math.max(0, r / o));
-    else {
-        let f = o0.dot(a0);
-        if (o <= 1e-9) l = 0, a = Math.min(1, Math.max(0, -f / s));
-        else {
-            let p = o0.dot(r0),
-                d = s * o - p * p;
-            a = d > 1e-9 ? Math.min(1, Math.max(0, (p * r - f * o) / d)) : 0, l = (p * a + r) / o, l < 0 ? (l = 0, a = Math.min(1, Math.max(0, -f / s))) : l > 1 && (l = 1, a = Math.min(1, Math.max(0, (p - f) / s)))
-        }
-    }
-    let c = a0.x + o0.x * a - r0.x * l,
-        u = a0.y + o0.y * a - r0.y * l,
-        h = a0.z + o0.z * a - r0.z * l;
-    return c * c + u * u + h * h
-}
-
-async function VC(i) {
-    let e = await Em(i);
-    i.enemies = e;
-    let t = (l, c, u) => new THREE.Vector3(l, c, u),
-        n = i.params.eshow || "both",
-        s = [3, 1.45, 3.9],
-        o = [.5, .95, 0],
-        r = 2.6;
-    if (n === "gull") e.spawn("gull", t(0, 1.6, 0), {
-        passive: !0,
-        hover: 1.6,
-        patrolRadius: .02,
-        yaw: .7
-    }), s = [1.25, 1.95, 1.45], o = [0, 1.52, 0], r = 1.2;
-    else if (n === "hound") e.spawn("hound", t(0, 0, 0), {
-        passive: !0,
-        yaw: .9,
-        patrolLine: [t(1.6, 0, 1.3), t(-1.6, 0, -1.3)]
-    }), s = [2.1, 1, 2.3], o = [.5, .62, .4], r = 1.25;
-    else if (n === "fight") e.spawn("hound", t(-7, 0, -9), {
-        state: "alert"
-    }), e.spawn("hound", t(8, 0, -7), {
-        state: "alert"
-    }), e.spawn("hound", t(0, 0, -14), {
-        state: "alert"
-    }), e.spawn("gull", t(-5, 6, -13), {
-        state: "alert"
-    }), e.spawn("gull", t(9, 6, -11), {
-        state: "alert"
-    }), s = [5, 2.6, 10], o = [0, 2.2, -5], r = 7;
-    else if (n === "dead") {
-        let l = e.spawn("hound", t(0, 0, 0), {
-                passive: !0,
-                yaw: .8
-            }),
-            c = e.spawn("gull", t(-1.6, 3.4, -.5), {
-                passive: !0,
-                hover: 3.4,
-                patrolRadius: .02
-            });
-        e.spawn("hound", t(2.2, 0, -1.6), {
-            passive: !0,
-            yaw: -.6,
-            patrolLine: [t(2.2, 0, -1.6), t(3.4, 0, -3)]
-        });
-        for (let u = 0; u < 30; u++) e.update(1 / 60);
-        l.damage(999, l.pos, t(.6, 0, -.8), "body");
-        for (let u = 0; u < 110; u++) e.update(1 / 60);
-        c.damage(999, c.pos, t(0, 0, 1), "body"), s = [2.6, 1.3, 3.2], o = [0, .5, 0], r = .42
-    } else e.spawn("gull", t(-.9, 2.2, -.2), {
-        passive: !0,
-        hover: 2.2,
-        patrolRadius: .25,
-        yaw: .5
-    }), e.spawn("hound", t(.2, 0, .6), {
-        passive: !0,
-        yaw: 1.2,
-        patrolLine: [t(2.6, 0, 1.2), t(-1.8, 0, .2)]
-    });
-    i.params.epre != null && (r = +i.params.epre);
-    for (let l = 0, c = Math.round(r * 60); l < c; l++) e.update(1 / 60);
-    let a = !!i.params.efreeze;
-    return {
-        cam: s,
-        target: o,
-        update(l) {
-            a || e.update(l)
-        }
-    }
-}
-
-export { Em, Ui, VC, Ui as ENEMY_TUNE, Em as createEnemies, VC as showcase };
+export {
+  $v as HOUND_DIMS,
+  xm as GULL_DIMS,
+  Zv as GULL_TUNE,
+  Kv as HOUND_TUNE,
+  Z_ as buildHoundRig,
+  j_ as buildGullRig,
+  Q_ as createGull,
+  iM as createHound,
+};
