@@ -66,6 +66,7 @@ export function createCombat(ctx: GameContext): CombatModule {
           normal: worldHit.normal,
           dist: worldHit.dist,
           surface: worldHit.surface,
+          box: worldHit.box,
           enemy: null,
           dir,
           from: 'player',

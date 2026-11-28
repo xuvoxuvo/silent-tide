@@ -1,7 +1,7 @@
 # AGENTS.md — Vein Breaker
 
 > 本项目的一页契约。任何 AI 会话开始前必须先读本文件。
-> 当前状态：**阶段一完成 & 引擎/游戏/资产分层重构完成（Vite + Strict TypeScript + Three.js r180 + Playwright 全过线，待开启阶段二 Vein Breaker 改造）**。
+> 当前状态：**阶段二 S1 垂直切片完成 & 双游戏可切换挂载完成（默认启动 `veinBreakerGame`；`?game=saltline` 可验证 Saltline 零回归基线，全部 `typecheck / build / verify / verify:vb` 全过线）**。
 > 过去的 Rust/Bevy/Avian 实现已完整归档在分支 `archive/rust-bevy` 与标签 `backup/rust-bevy-final`。
 
 ## 1. 项目定位
@@ -38,7 +38,8 @@
 npm run dev          # Vite 本地开发服务器
 npm run typecheck    # Strict TypeScript 类型检查（allowJs: false）
 npm run build        # 生产构建到 dist/（Vite 打包产物，用于预览与静态托管，不提交 Git）
-npm run verify       # 运行 Playwright 视觉基线与 E2E 检查
+npm run verify       # 运行 Saltline Playwright 13 项视觉基线与 E2E 检查（?game=saltline）
+npm run verify:vb    # 运行 Vein Breaker S1 无头渲染截图与破壁/三武器/音频冒烟测试
 ```
 
 ## 4. 目标目录约定（引擎内核 vs 游戏业务 vs 独立 Shader 资产）

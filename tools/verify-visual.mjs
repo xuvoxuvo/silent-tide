@@ -23,19 +23,19 @@ const MIME = {
 };
 
 const SHOTS = [
-  { name: '01-title', query: '?seed=4207&dt=0.016667&noaudio=1&q=test' },
-  { name: '02-apron', query: '?shot=1&seed=4207&dt=0.016667&noaudio=1&q=test&cam=-26,2.2,12,8,2,2' },
-  { name: '03-puddle', query: '?shot=1&seed=4207&dt=0.016667&noaudio=1&q=test&cam=-8,1.5,14,10,1.2,4' },
-  { name: '04-weapon', query: '?shot=1&seed=4207&dt=0.016667&noaudio=1&q=test' },
-  { name: 'show-render', query: '?show=render&seed=4207&dt=0.016667&noaudio=1&q=test' },
-  { name: 'show-mats', query: '?show=mats&seed=4207&dt=0.016667&noaudio=1&q=test' },
-  { name: 'show-props', query: '?show=props&seed=4207&dt=0.016667&noaudio=1&q=test' },
-  { name: 'show-level', query: '?show=level&seed=4207&dt=0.016667&noaudio=1&q=test' },
-  { name: 'show-backdrop', query: '?show=backdrop&seed=4207&dt=0.016667&noaudio=1&q=test' },
-  { name: 'show-ground', query: '?show=ground&seed=4207&dt=0.016667&noaudio=1&q=test' },
-  { name: 'show-fx', query: '?show=fx&seed=4207&dt=0.016667&noaudio=1&q=test', seedRandom: true },
-  { name: 'show-weapon', query: '?show=weapon&seed=4207&dt=0.016667&noaudio=1&q=test' },
-  { name: 'show-enemies', query: '?show=enemies&seed=4207&dt=0.016667&noaudio=1&q=test' },
+  { name: '01-title', query: '?game=saltline&seed=4207&dt=0.016667&noaudio=1&q=test' },
+  { name: '02-apron', query: '?game=saltline&shot=1&seed=4207&dt=0.016667&noaudio=1&q=test&cam=-26,2.2,12,8,2,2' },
+  { name: '03-puddle', query: '?game=saltline&shot=1&seed=4207&dt=0.016667&noaudio=1&q=test&cam=-8,1.5,14,10,1.2,4' },
+  { name: '04-weapon', query: '?game=saltline&shot=1&seed=4207&dt=0.016667&noaudio=1&q=test' },
+  { name: 'show-render', query: '?game=saltline&show=render&seed=4207&dt=0.016667&noaudio=1&q=test' },
+  { name: 'show-mats', query: '?game=saltline&show=mats&seed=4207&dt=0.016667&noaudio=1&q=test' },
+  { name: 'show-props', query: '?game=saltline&show=props&seed=4207&dt=0.016667&noaudio=1&q=test' },
+  { name: 'show-level', query: '?game=saltline&show=level&seed=4207&dt=0.016667&noaudio=1&q=test' },
+  { name: 'show-backdrop', query: '?game=saltline&show=backdrop&seed=4207&dt=0.016667&noaudio=1&q=test' },
+  { name: 'show-ground', query: '?game=saltline&show=ground&seed=4207&dt=0.016667&noaudio=1&q=test' },
+  { name: 'show-fx', query: '?game=saltline&show=fx&seed=4207&dt=0.016667&noaudio=1&q=test', seedRandom: true },
+  { name: 'show-weapon', query: '?game=saltline&show=weapon&seed=4207&dt=0.016667&noaudio=1&q=test' },
+  { name: 'show-enemies', query: '?game=saltline&show=enemies&seed=4207&dt=0.016667&noaudio=1&q=test' },
 ];
 
 function parseArgs(argv) {
@@ -241,7 +241,7 @@ async function runGameplaySmoke(browser, baseUrl) {
   });
   page.on('pageerror', (err) => runtimeErrors.push(err.message));
 
-  await page.goto(`${baseUrl}/?seed=4207&q=test`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.goto(`${baseUrl}/?game=saltline&seed=4207&q=test`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => window.__ready === true && document.querySelector('#boot')?.hidden === true, null, { timeout: 60000 });
 
   const deploy = page.getByRole('button', { name: /deploy/i });

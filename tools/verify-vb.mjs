@@ -1,0 +1,182 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { chromium } from 'playwright-core';
+
+const CHROME_PATH = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const ROOT = process.cwd();
+const OUT_DIR = path.resolve(ROOT, 'tools/shots/vb');
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+};
+
+function startStaticServer(rootDir) {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      const reqPath = decodeURIComponent((req.url || '/').split('?')[0]);
+      if (reqPath === '/favicon.ico') {
+        res.writeHead(204);
+        res.end();
+        return;
+      }
+      const rel = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '');
+      const fullPath = path.resolve(rootDir, rel);
+      fs.readFile(fullPath, (err, data) => {
+        if (err) {
+          res.writeHead(404);
+          res.end('Not found');
+          return;
+        }
+        const ext = path.extname(fullPath).toLowerCase();
+        res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+        res.end(data);
+      });
+    });
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      resolve({ server, baseUrl: `http://127.0.0.1:${addr.port}` });
+    });
+  });
+}
+
+const VB_SHOTS = [
+  { name: 'vb-01-quarry', query: '?shot=1&seed=4207&dt=0.016667&noaudio=1&q=test' },
+  { name: 'vb-02-cavern', query: '?shot=1&seed=4207&dt=0.016667&noaudio=1&q=test&cam=11,2.4,0,22,1.6,0' },
+  { name: 'vb-03-weapons', query: '?show=weapon&seed=4207&dt=0.016667&noaudio=1&q=test' },
+  { name: 'vb-04-enemies', query: '?show=enemies&seed=4207&dt=0.016667&noaudio=1&q=test' },
+];
+
+async function captureShot(browser, baseUrl, shot) {
+  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  const pageErrs = [];
+  await page.route('**/*', (route) => {
+    const u = route.request().url();
+    if (u.startsWith('https://fonts.googleapis.com') || u.startsWith('https://fonts.gstatic.com')) {
+      return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
+    }
+    return route.continue();
+  });
+  page.on('pageerror', (e) => pageErrs.push(e.message));
+
+  await page.goto(`${baseUrl}/${shot.query}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForFunction(
+    () => (window.__ready === true && document.querySelector('#boot')?.hidden === true && (window.__frames ?? 0) >= 12) || window.__fatal,
+    null,
+    { timeout: 60000 }
+  );
+  const res = await page.evaluate(() => ({
+    fatal: window.__fatal ?? null,
+    errors: window.__errors || [],
+    stats: window.__stats ? window.__stats() : null,
+  }));
+  await page.screenshot({ path: path.join(OUT_DIR, `${shot.name}.png`) });
+  await ctx.close();
+  const errTotal = (res.errors?.length || 0) + pageErrs.length + (res.fatal ? 1 : 0);
+  console.log(`  [${errTotal === 0 ? 'PASS' : 'FAIL'}] ${shot.name.padEnd(14)} err=${errTotal} (${res.stats ? `calls=${res.stats.calls} tris=${res.stats.tris}` : 'no-stats'})`);
+  return errTotal === 0;
+}
+
+async function runVbSmoke(browser, baseUrl) {
+  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  const pageErrs = [];
+  await page.route('**/*', (route) => {
+    const u = route.request().url();
+    if (u.startsWith('https://fonts.googleapis.com') || u.startsWith('https://fonts.gstatic.com')) {
+      return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
+    }
+    return route.continue();
+  });
+  page.on('pageerror', (e) => pageErrs.push(e.message));
+
+  await page.goto(`${baseUrl}/?seed=4207&q=test`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForFunction(() => window.__ready === true && document.querySelector('#boot')?.hidden === true, null, { timeout: 60000 });
+
+  await page.getByRole('button', { name: /deploy/i }).click();
+  await page.waitForFunction(() => window.__vbState?.().state === 'playing', null, { timeout: 15000 });
+
+  // Aim straight toward outdoor crystal/rock outcrop & fire weapon 0 -> switch 1 (Seismic Cannon) -> fire -> switch 2 (Plasma Cutter)
+  await page.evaluate(() => {
+    if (window.__G?.player) {
+      window.__G.player.pos.set(-9.5, 0, 2);
+      window.__G.player.yaw = -Math.PI / 2;
+      window.__G.player.pitch = -0.08;
+    }
+  });
+
+  // Switch to [1] Seismic Cannon and blast outcrop blocks!
+  await page.evaluate(() => window.__vbSelectWeapon?.(1));
+  await page.keyboard.down('Enter');
+  await page.waitForFunction(() => (window.__vbState?.().brokenBlocks ?? 0) > 0, null, { timeout: 10000 });
+  await page.keyboard.up('Enter');
+
+  // Switch to [2] Plasma Cutter and carve toward breach crystal wall
+  await page.evaluate(() => {
+    window.__vbSelectWeapon?.(2);
+    if (window.__G?.player) {
+      window.__G.player.pos.set(2.5, 0, 0);
+      window.__G.player.yaw = -Math.PI / 2;
+      window.__G.player.pitch = 0.05;
+    }
+  });
+  await page.keyboard.down('Enter');
+  await page.waitForTimeout(450);
+  await page.keyboard.up('Enter');
+
+  const st = await page.evaluate(() => ({
+    vb: window.__vbState?.(),
+    audioStub: !!window.__G?.audio?.stub,
+    errors: window.__errors || [],
+    fatal: window.__fatal ?? null,
+  }));
+  await ctx.close();
+
+  const errs = (st.errors?.length || 0) + pageErrs.length + (st.fatal ? 1 : 0);
+  const ok =
+    errs === 0 &&
+    !st.audioStub &&
+    st.vb?.state === 'playing' &&
+    st.vb?.weaponIndex === 2 &&
+    (st.vb?.brokenBlocks ?? 0) > 0;
+  console.log(
+    `  [${ok ? 'PASS' : 'FAIL'}] vb-smoke       state=${st.vb?.state} w=${st.vb?.weaponIndex}(${st.vb?.weaponName}) broken=${st.vb?.brokenBlocks} crystal=${st.vb?.shardsFired} audioStub=${st.audioStub} err=${errs}`
+  );
+  return ok;
+}
+
+async function main() {
+  const distDir = path.resolve(ROOT, 'dist');
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+  const { server, baseUrl } = await startStaticServer(distDir);
+  const browser = await chromium.launch({
+    executablePath: CHROME_PATH,
+    headless: true,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--mute-audio'],
+  });
+  let ok = true;
+  try {
+    console.log(`[verify-vb] url=${baseUrl}`);
+    for (const shot of VB_SHOTS) {
+      if (!(await captureShot(browser, baseUrl, shot))) ok = false;
+    }
+    if (!(await runVbSmoke(browser, baseUrl))) ok = false;
+  } finally {
+    await browser.close();
+    server.close();
+  }
+  if (!ok) process.exit(1);
+  console.log('[verify-vb] ALL CHECKS PASSED');
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

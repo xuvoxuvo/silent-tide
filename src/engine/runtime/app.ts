@@ -53,6 +53,11 @@ export async function runGameApp(game: GameDefinition): Promise<void> {
   const bootEl = document.getElementById('boot');
   const bootMsgEl = document.getElementById('boot-msg');
   const bootFillEl = document.getElementById('boot-fill');
+  if (game.id !== 'saltline') {
+    const bootMark = bootEl?.querySelector('.boot-mark');
+    if (bootMark) bootMark.textContent = game.name.toUpperCase();
+    document.title = game.name;
+  }
 
   function failBoot(err: unknown): void {
     window.__fatal = String(err);

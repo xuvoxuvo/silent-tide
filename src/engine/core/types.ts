@@ -491,6 +491,7 @@ export interface ShotResult {
   normal: THREE.Vector3;
   dist: number;
   surface: string;
+  box?: CollisionBox | null;
   enemy: EnemyInstance | null;
   part?: string;
   dir: THREE.Vector3;

@@ -3,15 +3,17 @@
 第一人称射击采矿 Roguelite（WebGL2 网页版）：在坍塌的矿脉里用电磁凿岩枪打碎矿层、磁吸回收矿石，并在氧气耗尽前决定"再挖一块还是撤离"。
 
 - **技术路线**：`Vite`（`vite.config.ts`）+ `TypeScript`（`strict: true, allowJs: false`，严格划分可复用通用引擎 `src/engine/` 与 Saltline 游戏业务 `src/games/saltline/`，并抽离全量 **64** 个独立 `.glsl` 着色器）+ `Three.js r180` + `WebGL2`
-- **交互式架构报告站（GitHub Pages 就绪）**：直接打开 [docs/index.html](docs/index.html)（支持 `file://` 离线或部署 GitHub Pages `/docs` 目录浏览），内置 **渲染与高完成度报告**、**零外部资产模型与声音揭秘**、**全量 Strict TS 重构与引擎/游戏/Shader 解耦总览**。
-- **当前状态**：**阶段一保真拆分 & 通用引擎/游戏解耦 & GLSL 抽离完成**（`tsc --noEmit` + `vite build` 132 模块 + Playwright 13 项视觉基线与 `gameplay-smoke` 全通过，准备进入阶段二 Vein Breaker 垂直切片设计）
+- **交互式架构报告站（GitHub Pages 就绪）**：直接打开 [docs/index.html](docs/index.html)（支持 `file://` 离线或部署 GitHub Pages `/docs` 目录浏览），内置 **渲染与高完成度报告**、**零外部资产模型与声音揭秘**、**工程/TS/Shader 解耦** 与 **阶段二概念方向 & 实时破坏沙盘**。
+- **当前状态**：**阶段二 S1 垂直切片已完成（方向 C「破壁双幕」：暴雨露天矿台 ↔ 可破壁发光地下晶窟 + 3 武器差异化破坏 + 混合压力 + 4 Destruction-Proc 遗物 + 信标 Boss 闭环）**；默认入口启动 `veinBreakerGame`，传入 `?game=saltline` 可切回 Saltline 回归基线（`npm run verify` 13 项像素 `diff ≤ 0.052%` + `npm run verify:vb` 全通过）
 - **历史备份**：原 Rust + Bevy 0.20 + Avian 0.8 原型已完整归档于分支 `archive/rust-bevy`（标签 `backup/rust-bevy-final`）
 
 ## 核心文档导航
 
 | 文件 | 作用 |
 |---|---|
-| [docs/index.html](docs/index.html) | **GitHub Pages 交互式技术报告中心**：含 [01 渲染与完成度](docs/reports/rendering-polish.html)、[02 零资产模型与声音](docs/reports/procedural-assets.html)、[03 TS 迁移 Q&A](docs/reports/engineering-qa.html) |
+| [docs/index.html](docs/index.html) | **GitHub Pages 交互式技术报告中心**：含 [01 渲染与完成度](docs/reports/rendering-polish.html)、[02 零资产模型与声音](docs/reports/procedural-assets.html)、[03 TS 迁移 Q&A](docs/reports/engineering-qa.html)、[04 阶段二概念与选型](docs/reports/phase2-concepts.html) |
+| [docs/design/README.md](docs/design/README.md) | **阶段二完整设计手册（G0 已过审）**：`00-vision` ~ `06-art-audio` 与设计→技术需求映射表 |
+| [docs/specs/001-phase2-s1-vertical-slice.md](docs/specs/001-phase2-s1-vertical-slice.md) | 阶段二 S1 垂直切片单页验收规范 |
 | [docs/architecture.md](docs/architecture.md) | 工程模块化架构速查与改造切入点地图 |
 | [docs/web-migration-plan.md](docs/web-migration-plan.md) | **总计划书**：Saltline 21 模块拆解映射、五波保真拆分与 Vein Breaker 改造路线 |
 | [AGENTS.md](AGENTS.md) | AI 与工程协作契约（技术选型锁定、目录约定、DoD） |
