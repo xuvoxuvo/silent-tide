@@ -2,7 +2,8 @@
 
 第一人称射击采矿 Roguelite（WebGL2 网页版）：在坍塌的矿脉里用电磁凿岩枪打碎矿层、磁吸回收矿石，并在氧气耗尽前决定"再挖一块还是撤离"。
 
-- **技术路线**：`Vite` + `Three.js r180` + `WebGL2`（HDR 多重后处理 + 程序化 PBR/Shader + `OfflineAudioContext` 离线程序化音频）
+- **技术路线**：`Vite` + `TypeScript`（核心/渲染/材质/地面/特效/远景/关卡/道具严格类型模块）+ `Three.js r180` + `WebGL2`（HDR 多重后处理 + 程序化 PBR/Shader + `OfflineAudioContext` 离线程序化音频）
+- **交互式离线架构报告**：直接用浏览器打开 [docs/html/index.html](docs/html/index.html)（支持 `file://` 双击离线查看，或在 `npm run dev` 下访问 `/docs/html/index.html`），内含面向 OpenGL/Unity/UE 开发者的 11-Pass 渲染管线图解与 8 大高完成度技术秘诀。
 - **当前状态**：**Web 架构重启**（正在执行阶段一：参考架构保真拆分 → 阶段二：Vein Breaker 垂直切片改造）
 - **历史备份**：原 Rust + Bevy 0.20 + Avian 0.8 原型已完整归档于分支 `archive/rust-bevy`（标签 `backup/rust-bevy-final`）
 
@@ -10,6 +11,8 @@
 
 | 文件 | 作用 |
 |---|---|
+| [docs/html/index.html](docs/html/index.html) | **交互式离线渲染与完成度报告**：面向 OpenGL/Unity/UE 开发者的图解指南（配 10 张实机截图） |
+| [docs/architecture.md](docs/architecture.md) | 工程模块化架构速查与改造切入点地图 |
 | [docs/web-migration-plan.md](docs/web-migration-plan.md) | **总计划书**：Saltline 21 模块拆解映射、五波保真拆分与 Vein Breaker 改造路线 |
 | [AGENTS.md](AGENTS.md) | AI 与工程协作契约（技术选型锁定、目录约定、DoD） |
 | [docs/roadmap.md](docs/roadmap.md) | 制作路线图、范围阶梯与 Gate 标准 |

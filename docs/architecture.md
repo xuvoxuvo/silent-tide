@@ -1,7 +1,11 @@
 # Vein Breaker（Saltline 拆分内核）技术架构说明
 
 > 本文面向学习与后续阶段二改造，对照当前 `src/` 下的实际模块化代码编写。
-> 核心引擎锁定 `three@0.180.0`，构建工具为 `Vite` + 原生 ESM。
+> 核心引擎锁定 `three@0.180.0`，构建工具为 `Vite` + `TypeScript`（核心渲染与生成子系统已重构为 strict `.ts` 模块）。
+>
+> **交互式图解版本（推荐）**：用浏览器直接打开 [docs/html/index.html](html/index.html)（无需网络与本地服务器，支持 `file://` 离线查看），提供面向 OpenGL / Unity / Unreal 开发者的概念对照、交互式 11-Pass 渲染管线拆解与 8 大高完成度细节秘诀。
+>
+> 常用工程检查：`npm run typecheck`（`tsc --noEmit` 严格类型检查）→ `npm run build` → `npm run verify`（Playwright 13 组视觉像素回归门禁）。
 
 ---
 
@@ -17,15 +21,15 @@
 |---|---|---|
 | `THREE` | `three@0.180.0` | Three.js 命名空间引用 |
 | `params` | `URLSearchParams` | 启动 URL 参数（`seed`/`dt`/`q`/`show`/`shot`/`cam`/`bench`/`noaudio`/`autostart`/`noweapon`） |
-| `events` | [src/core/events.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/core/events.js) | 同步事件总线（`on` / `off` / `emit`） |
-| `rng` | [src/core/rng.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/core/rng.js) | 确定性 Mulberry32 PRNG（默认种子 `4207`） |
+| `events` | [src/core/events.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/core/events.ts) | 同步事件总线（`on` / `off` / `emit`） |
+| `rng` | [src/core/rng.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/core/rng.ts) | 确定性 Mulberry32 PRNG（默认种子 `4207`） |
 | `time` | [src/main.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/main.js) | `{ t, dt, frame, real }` |
-| `quality` | [src/core/config.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/core/config.js) | 当前画质档位对象（`test`/`low`/`medium`/`high`/`ultra`） |
-| `render` / `renderer` / `scene` / `camera` / `viewCamera` | [src/render/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/render/index.js) | HDR 渲染管线与双相机（世界 + 视图模型） |
-| `mats` | [src/mats/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/mats/index.js) | 程序化 PBR 材质库、贴花/标签与湿润 uniform |
+| `quality` | [src/core/config.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/core/config.ts) | 当前画质档位对象（`test`/`low`/`medium`/`high`/`ultra`） |
+| `render` / `renderer` / `scene` / `camera` / `viewCamera` | [src/render/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/render/index.ts) | HDR 渲染管线与双相机（世界 + 视图模型） |
+| `mats` | [src/mats/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/mats/index.ts) | 程序化 PBR 材质库、贴花/标签与湿润 uniform |
 | `physics` | [src/physics/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/physics/index.js) | 空间哈希 AABB 碰撞与射线检测 |
-| `props` | [src/props/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/props/index.js) | 程序化道具几何工厂 |
-| `level` | [src/level/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/level/index.js) | 关卡布置、室内区域 `interiorBoxes`、目标点、撤离区 |
+| `props` | [src/props/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/props/index.ts) | 程序化道具几何工厂（36 类工业结构/货运/机械） |
+| `level` | [src/level/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/level/index.ts) | 关卡布置、室内区域 `interiorBoxes`、目标点、撤离区 |
 | `backdrop` / `ground` / `fx` | `backdrop` / `ground` / `fx` | 远景剪影、湿沥青/海面/水洼反射、粒子特效 |
 | `audio` | [src/audio/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/audio/index.js) | 5 总线 WebAudio 合成器与 5 层动态音乐 |
 | `input` | [src/input/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/input/index.js) | 键鼠（Pointer Lock）/ 手柄 / 触屏输入 |
@@ -77,11 +81,11 @@ flowchart LR
 
 ## 2. 渲染管线详解（`src/render/`）
 
-渲染系统由四个文件协同完成：
-- [src/render/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/render/index.js)：WebGL2 上下文、双相机（世界相机 `LAYER_WORLD = 0` FOV `74°`，视图模型相机 `LAYER_VIEW = 1` FOV `54°`）、点光源池 `lightPool`（6 个复用点光源处理枪口火光与无人机探照灯）及室内外 PMREM 探针；
-- [src/render/sky-shader.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/render/sky-shader.js)：`SALTLINE_SKY` 全程序化云层、低角度暖阳 Mie 光晕、云隙闪电与 `buildSkyPmrem` 环境反射生成；
-- [src/render/shadow-patch.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/render/shadow-patch.js)：`patchPCSS` 在运行时替换 `THREE.ShaderChunk.shadowmap_pars_fragment` 中的 `getShadow()`，实现 8 次 blocker search + 16 次 Vogel 盘采样 + 接收面斜率偏移的 PCSS 软阴影（驱动拒绝时可由 `restoreShadowChunk` 回退到原生 PCF）；
-- [src/render/post-shader.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/render/post-shader.js)：`createPostPipeline` 调度多通道 HDR 后处理栈。
+渲染系统由五个 TypeScript 模块协同完成：
+- [src/render/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/render/index.ts)：WebGL2 上下文、双相机（世界相机 `LAYER_WORLD = 0` FOV `74°`，视图模型相机 `LAYER_VIEW = 1` FOV `54°`）、点光源池 `lightPool`（6 个复用点光源处理枪口火光与无人机探照灯）及室内外 PMREM 探针；
+- [src/render/sky-shader.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/render/sky-shader.ts)：`SALTLINE_SKY` 全程序化云层、低角度暖阳 Mie 光晕、云隙闪电与 `buildSkyPmrem` 环境反射生成；
+- [src/render/shadow-patch.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/render/shadow-patch.ts)：`patchPCSS` 在运行时替换 `THREE.ShaderChunk.shadowmap_pars_fragment` 中的 `getShadow()`，实现 8 次 blocker search + 16 次 Vogel 盘采样 + 接收面斜率偏移的 PCSS 软阴影（驱动拒绝时可由 `restoreShadowChunk` 回退到原生 PCF）；
+- [src/render/post-glsl.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/render/post-glsl.ts) & [src/render/post-pipeline.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/render/post-pipeline.ts)：拆分 GLSL 着色器源码与多通道 HDR 后处理调度器。
 
 ```mermaid
 flowchart TB
@@ -107,13 +111,13 @@ flowchart TB
 
 ## 3. 程序化材质、地面与特效
 
-- **程序化 PBR 与着色器补丁（[src/mats/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/mats/index.js)）**：
+- **程序化 PBR 与着色器补丁（[src/mats/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/mats/index.ts)、`baker-glsl.ts`、`decals.ts`、`surface-patch.ts`）**：
   - 使用 GPU 离屏多渲染目标（MRT：`o0` 反照率+透明度、`o1` AO+粗糙度+金属度、`o2` 高度）在启动时实时烘焙各类材料贴图（混凝土、钢材、油漆、木托盘、聚合物、枪身金属等），并动态绘制工业贴花与编号牌。
   - 通过 `applyPatch` (`onBeforeCompile`) 为材质注入世界空间湿润度（`uSlWet`）、三平面映射（`SL_TRIPLANAR`）、掉漆锈蚀流痕与铁丝网距离抗锯齿裁剪。
-- **地面与水洼反射（[src/ground/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/ground/index.js)）**：
-  - `Sb` 定义了码头区 26 处椭圆形水洼分布，结合分形噪声生成湿沥青高度场与粗糙度变化；
-  - 实时渲染低分辨率平面反射纹理并按表面粗糙度做 mip 模糊，海面则采用 Gerstner 波叠加 shader。
-- **实例化粒子（[src/fx/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/fx/index.js)）**：
+- **地面与水洼反射（[src/ground/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/ground/index.ts)、`heightfield.ts`、`asphalt.ts`、`ocean.ts`、`rain.ts`）**：
+  - 定义码头区椭圆形水洼分布，结合分形噪声生成湿沥青高度场与粗糙度变化；
+  - 实时渲染低分辨率平面反射纹理并按表面粗糙度做 mip 模糊，海面则采用多波形叠加 shader。
+- **实例化粒子（[src/fx/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/fx/index.ts)、`particles.ts`、`textures.ts`）**：
   - 雨丝（拉伸四边形）、平面雨幕、屋檐自由落体滴水、落地水花、枪口弹道曳光、跳弹火花、弹壳抛射物理弹跳（发射 `shell:bounce`）与烟尘全部使用 `InstancedBufferGeometry` / `InstancedMesh` 批处理。
 
 ---
@@ -166,12 +170,12 @@ flowchart TB
 
 | 我想改造什么 | 优先查看的文件 | 关键切入点 |
 |---|---|---|
-| 替换太阳/雾气/色调/后处理参数 | [src/core/config.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/core/config.js), [src/render/post-shader.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/render/post-shader.js), [src/render/sky-shader.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/render/sky-shader.js) | `SUN`/`SKY`、`TUNE` 对象、关闭或替换天空球 |
-| 修改地面湿滑/水洼/改为矿道地面 | [src/ground/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/ground/index.js), [src/mats/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/mats/index.js) | `Sb` 水洼表、`applyPatch` 表面湿润补丁 |
+| 替换太阳/雾气/色调/后处理参数 | [src/core/config.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/core/config.ts), [src/render/post-pipeline.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/render/post-pipeline.ts), [src/render/sky-shader.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/render/sky-shader.ts) | `SUN`/`SKY`、`TUNE` 对象、关闭或替换天空球 |
+| 修改地面湿滑/水洼/改为矿道地面 | [src/ground/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/ground/index.ts), [src/mats/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/mats/index.ts) | `heightfield.ts` 水洼表、`applyPatch` 表面湿润补丁 |
 | 调整移动速度、跳跃、后坐与震屏 | [src/player/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/player/index.js) | `PLAYER_TUNE` (`Mt`) 常量表 |
 | 更换武器模型、改成凿岩枪/过热机制 | [src/weapon/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/weapon/index.js), [src/combat/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/combat/index.js) | 武器网格构建、射击循环 `Be()` 与 `playerShot` |
-| 增删可破坏矿砖与动态碰撞体 | [src/physics/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/physics/index.js), [src/level/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/level/index.js) | `physics.addBox` / `removeBox` / `build()` |
-| 替换雨滴为渗水/矿尘/矿石碎屑 | [src/fx/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/fx/index.js) | 雨粒子生成与 `impact`/`debris` 方法 |
+| 增删可破坏矿砖与动态碰撞体 | [src/physics/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/physics/index.js), [src/level/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/level/index.ts) | `physics.addBox` / `removeBox` / `build()` |
+| 替换雨滴为渗水/矿尘/矿石碎屑 | [src/fx/index.ts](file:///c:/Users/jskyzero/workspace/vein-breaker/src/fx/index.ts) | 雨粒子生成与 `impact`/`debris` 方法 |
 | 新增矿洞敌人或修改 AI | [src/enemies/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/enemies/index.js) | `iu` 骨骼构建器、`ENEMY_TUNE` (`Ui`)、感知 `think()` |
 | 改造 HUD（氧气表/背包/深度计） | [src/ui/hud.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/ui/hud.js), [src/ui/styles.css](file:///c:/Users/jskyzero/workspace/vein-breaker/src/ui/styles.css) | DOM 节点绑定与 CSS `:root` Token |
 | 更换音频与背景音乐 | [src/audio/index.js](file:///c:/Users/jskyzero/workspace/vein-breaker/src/audio/index.js) | `Go` 合成表、`ln(...)` 事件监听与 5 层音乐调度 |

@@ -4,5 +4,6 @@
 /.vite
 *.png
 !docs/images/*.png
+!docs/html/assets/*.png
 /reference/
 /tools/shots/

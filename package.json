@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --port 8732",
     "build": "vite build",
+    "typecheck": "tsc --noEmit",
     "preview": "vite preview --port 8732",
     "baseline": "node tools/verify-visual.mjs --baseline",
     "verify": "node tools/verify-visual.mjs"
@@ -14,9 +15,11 @@
     "three": "0.180.0"
   },
   "devDependencies": {
+    "@types/three": "^0.180.0",
     "acorn": "^8.14.0",
     "playwright-core": "^1.52.0",
     "pngjs": "^7.0.0",
+    "typescript": "^7.0.2",
     "vite": "^6.3.5"
   }
 }
