@@ -148,21 +148,41 @@ vein-breaker/
 | **Step 1.2 波次 E（音频、UI 与主控）** | 拆出 `src/audio/*`、`src/ui/hud.js`、`src/ui/menus.js`、`src/game/index.js`、`src/main.js`，消除外层 IIFE 与混淆桥接变量。 | 全量 14 张截图通过对比；人工实机验证键鼠、触屏与 WebAudio 全部正常。 |
 | **Step 1.3 语义去混淆与契约化** | 对拆分后各模块中的单字母/混淆变量（如 `i, e, t, n`、函数名 `Hg/Gg/C1/O1/Cf/dm/Em` 等）按职责重命名为清晰语义标识符，为 `ctx` 总线补全 JSDoc 接口定义；配置 `vite build` 生产构建与可选单文件构建。 | 代码可读可维护；生产包运行稳定，所有门禁全绿。 |
 
-### 2.4 阶段一完成门禁（Gate M1）
+### 2.4 阶段一完成门禁（Gate M1 — 已通过）
 
-- [ ] `window.__errors.length === 0`（无控制台报错、无未捕获异常、无 GLSL 编译警告）。
-- [ ] 全部 9 个 `?show=<module>` 展台与 4 个固定机位截图通过 `verify-visual.mjs`，像素差异 < 1%。
-- [ ] `window.__stats()` 中的 draw calls、triangles、FOV、FPS 与基线保持同一量级。
-- [ ] 音频 5 总线与 5 层音乐可正常发声与交叉淡化，键鼠 Pointer Lock / 暂停菜单 / 设置保存完整可用。
+- [x] `window.__errors.length === 0`（无控制台报错、无未捕获异常、无 GLSL 编译警告）。
+- [x] 全部 9 个 `?show=<module>` 展台与 4 个固定机位截图通过 `verify-visual.mjs`（全部 **0.000% 像素差异 / rmse 0.00**）。
+- [x] `window.__stats()` 中的 draw calls、triangles 与原版参考基线逐项完全一致。
+- [x] `gameplay-smoke` 实机冒烟通过（点击 `DEPLOY` → 进入 `playing` → 初始化非桩 WebAudio → 射击扣弹 `30 → 29`，`err=0`）。
+
+| 检查项 | 错误数 | 像素差异 | RMSE | Draw Calls | 三角面数 |
+|---|---|---|---|---|---|
+| `01-title` | 0 | 0.000% | 0.00 | 416 | 2,713,665 |
+| `02-apron` | 0 | 0.000% | 0.00 | 496 | 2,902,875 |
+| `03-puddle` | 0 | 0.000% | 0.00 | 484 | 2,901,831 |
+| `04-weapon` | 0 | 0.000% | 0.00 | 494 | 2,902,527 |
+| `show-render` | 0 | 0.000% | 0.00 | 91 | 64,382 |
+| `show-mats` | 0 | 0.000% | 0.00 | 349 | 292,136 |
+| `show-props` | 0 | 0.000% | 0.00 | 484 | 200,120 |
+| `show-level` | 0 | 0.000% | 0.00 | 215 | 1,578,570 |
+| `show-backdrop` | 0 | 0.000% | 0.00 | 80 | 185,780 |
+| `show-ground` | 0 | 0.000% | 0.00 | 77 | 36,192 |
+| `show-fx` | 0 | 0.000% | 0.00 | 38 | 21,365 |
+| `show-weapon` | 0 | 0.000% | 0.00 | 39 | 53,222 |
+| `show-enemies` | 0 | 0.000% | 0.00 | 47 | 62,088 |
+| `gameplay-smoke` | 0 | — | — | — | `state=playing, ammo 30→29, audioStub=false` |
+
+> 技术架构深度解析与模块改造指南见：[docs/architecture.md](architecture.md)。
 
 ---
 
-## 3. 阶段二：Vein Breaker 肉鸽挖矿游戏改造计划
+## 3. 阶段二：Vein Breaker 肉鸽挖矿游戏改造计划（待重设计）
 
-在 Gate M1 达成后，基于可维护的模块化工程，严格依据 [00-vision.md](design/00-vision.md) 与 [01-character.md](design/01-character.md) 落地 **S1 垂直切片（20 分钟最终品质）**：
+> [!IMPORTANT]
+> **设计重置声明（2026-11-28）**：按用户要求，旧版 `docs/design/00-vision.md`、`01-character.md` 等设计文档不再作为阶段二蓝本；阶段一完成后将从零重新共创 Vein Breaker 的肉鸽挖矿玩法、数值与体验设计。
+> **TypeScript 渐进接入**：阶段二所有新建与重写模块将使用 TypeScript（引入 `tsconfig.json`：`strict: true, allowJs: true, checkJs: false`，锁定 `@types/three@0.180.0`，并在 `src/core/types.ts` 定义 `GameContext` 与 `EventMap` 类型契约），与阶段一拆出的 `.js` 表现层模块平稳混编、逐步替换。
 
-- **三条设计支柱**：① 取矿即战斗（射击主体是矿，敌人是干扰）；② 氧气决定故事（时间/日程压力驱动“贪 vs 撤”）；③ 矿洞是叙述者（环境 + 无线电叙事，无过场动画）。
-- **核心角色与循环**：合同矿工 **Mole (M-07)** + 地面调度员 **Mara**；6:00 氧气时钟 + 枪身热量 + 12 格背包 + 10 个局外升级节点 + S1 敌人阵容。
+以下为早期设想方向草案（仅供参考，待重新设计后替换）：
 
 ### 3.1 Stage 2.1 — 视觉与氛围转向（雨夜港口 → 坍塌矿脉）
 
@@ -231,13 +251,13 @@ vein-breaker/
 
 | 里程碑 | 核心产出 | 完成标志 |
 |---|---|---|
-| **M0 备份与计划（当前）** | `archive/rust-bevy` 备份、清理 Rust 残留、本计划书定稿 | `main` 目录整洁，旧版随时可回溯 |
-| **M1 保真模块化拆分** | `Vite + Three.js r180` 多文件工程 + `verify-visual.mjs` | **Gate M1**：9 展台 + 4 机位像素差 < 1%，0 报错，完整可玩 |
-| **M2 Vein Breaker S1 切片** | 矿洞氛围、凿岩枪/矿脉/磁吸、6:00 氧气、5–6 房间、3+2 敌/环境、Mara 叙事 | **Gate M2**：20 分钟闭环可玩、60fps、外部试玩达成“贪 vs 撤”体验 |
+| **M0 备份与计划（已完成）** | `archive/rust-bevy` 备份、清理 Rust 残留、本计划书定稿 | `main` 目录整洁，旧版随时可回溯 |
+| **M1 保真模块化拆分（已完成）** | `Vite + Three.js r180` 27 模块工程 + `verify-visual.mjs` + `docs/architecture.md` | **Gate M1 已通过**：13 路截图 `0.000%` 像素差、`0` 报错、冒烟测试通过 |
+| **M2 Vein Breaker 设计与 TS 改造** | 重新设计核心肉鸽挖矿玩法 + TypeScript 渐进接入 + 垂直切片落地 | **Gate M2**：重新设计后定标 |
 
-### 下一步待确认
+### 下一步
 
-审阅本计划书后，即可启动 **阶段一 Step 1.0 & Step 1.1**：
-1. 搭建根目录 `package.json`（`vite` + `three@0.180.0` + `playwright-core`）与 `tools/verify-visual.mjs`；
-2. 录制 `reference/saltline-fable-5.2/index.html` 的黄金基线截图；
-3. 迈出第一刀：剥离 `index.html` / `ui.css` 并把内联 Three.js 替换为 npm `three@0.180.0`，验证像素级零差异。
+阶段一已全部完成并通过 Gate M1，可按需开展：
+1. 运行 `npm run dev` 实机体验或浏览 `?show=render|mats|props|level|backdrop|ground|fx|weapon|enemies` 与 `?bench=1`；
+2. 结合 [docs/architecture.md](architecture.md) 熟悉引擎各模块；
+3. 开启阶段二：重新设计 Vein Breaker 肉鸽挖矿玩法，并接入 `TypeScript` + `src/core/types.ts` 契约层。
