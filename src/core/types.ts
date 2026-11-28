@@ -260,6 +260,31 @@ export interface RaycastHit {
   box: CollisionBox | null;
 }
 
+export interface CapsuleMoveResult {
+  onGround: boolean;
+  hitWall: boolean;
+  hitCeil: boolean;
+  surface: string;
+}
+
+export interface NavGridData {
+  blocked: Uint8Array;
+  w: number;
+  h: number;
+  minX: number;
+  minZ: number;
+  cell: number;
+}
+
+export interface NavGrid {
+  cell: number;
+  isWalkable(x: number, z: number): boolean;
+  findPath(from: THREE.Vector3, to: THREE.Vector3): THREE.Vector3[] | null;
+  randomPoint(center: THREE.Vector3, radius: number): THREE.Vector3;
+  clearLine(a: THREE.Vector3, b: THREE.Vector3): boolean;
+  _grid(): NavGridData;
+}
+
 export interface PhysicsModule {
   boxes: CollisionBox[];
   bounds: { min: THREE.Vector3; max: THREE.Vector3 };
@@ -268,7 +293,16 @@ export interface PhysicsModule {
   build(): void;
   raycast(origin: THREE.Vector3, dir: THREE.Vector3, maxDist?: number): RaycastHit | null;
   lineOfSight(a: THREE.Vector3, b: THREE.Vector3): boolean;
-  movePlayer?(pos: THREE.Vector3, vel: THREE.Vector3, radius: number, height: number, dt: number): { onGround: boolean; surface: string };
+  groundHeight(x: number, z: number, maxY?: number): number;
+  moveCapsule(
+    pos: THREE.Vector3,
+    vel: THREE.Vector3,
+    dt: number,
+    radius?: number,
+    height?: number,
+    stepUp?: boolean
+  ): CapsuleMoveResult;
+  nav: NavGrid;
   [key: string]: any;
 }
 
@@ -349,6 +383,292 @@ export interface FxModule {
   [key: string]: any;
 }
 
+export type InputMode = 'lock' | 'drag' | 'touch';
+
+export interface InputModule {
+  move: { x: number; y: number };
+  look: { dx: number; dy: number };
+  fire: boolean;
+  ads: boolean;
+  sprint: boolean;
+  crouch: boolean;
+  locked: boolean;
+  touch: boolean;
+  gamepad?: boolean;
+  sensitivity: number;
+  invertY?: boolean;
+  mode?: InputMode;
+  down(action: string): boolean;
+  pressed(action: string): boolean;
+  update(dt: number): void;
+  endFrame(): void;
+  requestLock(): void;
+  exitLock(): void;
+  setGameplay?(active: boolean): void;
+  setPrompt?(visible: boolean): void;
+  onModeChange?(handler: (mode: InputMode) => void): void;
+  describeMode?(): string;
+}
+
+export interface PlayerTuning {
+  walk: number;
+  sprint: number;
+  crouch: number;
+  ads: number;
+  accelGround: number;
+  decelGround: number;
+  accelAir: number;
+  gravity: number;
+  jumpApex: number;
+  coyote: number;
+  jumpBuffer: number;
+  standHeight: number;
+  crouchHeight: number;
+  eyeRate: number;
+  stride: { walk: number; sprint: number; crouch: number };
+  bobY: number;
+  bobX: number;
+  bobSprint: number;
+  bobAds: number;
+  rollStrafe: number;
+  landDip: number;
+  landDipMax: number;
+  fovSprint: number;
+  fovAds: number;
+  adsLook: number;
+  regenDelay: number;
+  regenRate: number;
+  recoilKeep: number;
+  recoilApply: number;
+  recoilRecover: number;
+  recoilHold: number;
+  shakeDecay: number;
+  shakePitch: number;
+  shakeYaw: number;
+  shakeRoll: number;
+  pitchLimit: number;
+}
+
+export interface PlayerModule {
+  pos: THREE.Vector3;
+  vel: THREE.Vector3;
+  yaw: number;
+  pitch: number;
+  health: number;
+  maxHealth: number;
+  alive: boolean;
+  onGround: boolean;
+  sprinting: boolean;
+  crouching: boolean;
+  ads: number;
+  speed: number;
+  eye: THREE.Vector3;
+  forward: THREE.Vector3;
+  enabled: boolean;
+  invulnerable?: boolean;
+  baseFov?: number;
+  hurtPulse?: number;
+  lookScale?: number;
+  lastSafe?: THREE.Vector3;
+  tuning?: PlayerTuning;
+  reset(start?: { pos: THREE.Vector3; yaw?: number }): void;
+  damage(amount: number, fromPos?: THREE.Vector3 | null): void;
+  heal(amount: number): void;
+  addRecoil(pitchDelta?: number, yawDelta?: number): void;
+  addShake(amount?: number): void;
+  setFov?(fov: number): void;
+  update(dt: number): void;
+}
+
+export interface CombatStats {
+  shots: number;
+  hits: number;
+  kills: number;
+}
+
+export interface ShotResult {
+  point: THREE.Vector3;
+  normal: THREE.Vector3;
+  dist: number;
+  surface: string;
+  enemy: EnemyInstance | null;
+  part?: string;
+  dir: THREE.Vector3;
+  from: 'player' | 'enemy';
+  killed?: boolean;
+}
+
+export interface CombatModule {
+  stats: CombatStats;
+  reset(): void;
+  playerShot(
+    origin: THREE.Vector3,
+    dir: THREE.Vector3,
+    opts?: { damage?: number; range?: number; impulse?: number }
+  ): ShotResult | null;
+  enemyShot(
+    origin: THREE.Vector3,
+    dir: THREE.Vector3,
+    opts?: { damage?: number; range?: number }
+  ): boolean;
+  explode(center: THREE.Vector3, radius?: number, damage?: number, source?: string): void;
+}
+
+export interface WeaponModule {
+  stub?: boolean;
+  ammo: number;
+  magSize: number;
+  reserve: number;
+  state: string;
+  name: string;
+  ads: number;
+  spread: number;
+  update(dt: number): void;
+  reset(): void;
+  setVisible(visible: boolean): void;
+  setWetness?(wet: number): void;
+  [key: string]: any;
+}
+
+export interface EnemyInstance {
+  type?: string;
+  alive: boolean;
+  pos: THREE.Vector3;
+  damage(amount: number, point: THREE.Vector3, dir: THREE.Vector3, part: string): boolean;
+  [key: string]: any;
+}
+
+export interface EnemyRaycastHit {
+  enemy: EnemyInstance;
+  part: string;
+  dist: number;
+  point: THREE.Vector3;
+  normal: THREE.Vector3 | null;
+}
+
+export interface EnemiesModule {
+  stub?: boolean;
+  list: EnemyInstance[];
+  update(dt: number): void;
+  spawn(type: string, pos: THREE.Vector3, opts?: Record<string, any>): EnemyInstance | null;
+  raycast(origin: THREE.Vector3, dir: THREE.Vector3, maxDist?: number): EnemyRaycastHit | null;
+  aliveCount(): number;
+  clear(): void;
+  alert(pos: THREE.Vector3, radius?: number): void;
+  [key: string]: any;
+}
+
+export interface AudioLoopHandle {
+  setPos(pos: THREE.Vector3 | { x: number; y: number; z: number }): void;
+  setGain(gain: number): void;
+  setPitch(pitch: number): void;
+  stop(fadeSeconds?: number): void;
+}
+
+export interface AudioModule {
+  stub?: boolean;
+  silent?: boolean;
+  update(dt: number): void;
+  resume(): void;
+  play(name: string, opts?: Record<string, any>): void;
+  loop(name: string, opts?: Record<string, any>): AudioLoopHandle;
+  setIntensity(intensity: number): void;
+  setInterior(interior: number): void;
+  setVolume(volume: number): void;
+  setPaused(paused: boolean): void;
+  [key: string]: any;
+}
+
+export interface HudMarker {
+  id: string;
+  short?: string;
+  label?: string;
+  pos: THREE.Vector3;
+  kind?: string;
+}
+
+export interface HudModule {
+  stub?: boolean;
+  root?: HTMLElement;
+  update(dt: number): void;
+  show(visible: boolean): void;
+  setObjective(text: string): void;
+  message(text: string, secs?: number): void;
+  hitmarker(kind?: string): void;
+  setRelays?(done: number, total: number): void;
+  setMarkers?(markers: HudMarker[]): void;
+  setPrompt?(label: string | null, progress?: number): void;
+  radio?(text: string, secs?: number): void;
+  clearRadio?(): void;
+  warn?(text: string, secs?: number): void;
+  feed?(html: string): { el: HTMLElement; life: number; weak: boolean };
+  reset?(): void;
+}
+
+export interface UserSettings {
+  quality: 'auto' | 'low' | 'medium' | 'high' | 'ultra';
+  sens: number;
+  invertY: boolean;
+  volume: number;
+  fov: number;
+}
+
+export interface MenuCallbacks {
+  deploy?: (ev?: Event) => void;
+  resume?: (ev?: Event) => void;
+  restart?: (ev?: Event) => void;
+  retry?: (ev?: Event) => void;
+  redeploy?: (ev?: Event) => void;
+  [key: string]: ((ev?: Event) => void) | undefined;
+}
+
+export interface MenusModule {
+  root: HTMLElement;
+  settings: UserSettings;
+  fmtTime(secs: number): string;
+  readonly screen: string;
+  readonly panelOpen: boolean;
+  closePanel(): boolean;
+  show(screen: string): void;
+  locationCard(on: boolean): void;
+  setLookMode(text: string): void;
+  setDead(info: { time: number; relays: number; total: number }): void;
+  setDebrief(info: { time: number; accuracy: number | null; kills: number; retries: number; rating: string }): void;
+  applySettings(changedKey?: string): void;
+}
+
+export type GameState = 'title' | 'intro' | 'playing' | 'paused' | 'dead' | 'complete' | 'showcase';
+
+export interface GameFlowConfig {
+  introSeconds: number;
+  retryIntroSeconds: number;
+  interactRange: number;
+  interactFacing: number;
+  cutSeconds: number;
+  patrol: Record<string, number>;
+  waves: Array<{ gull: number; hound: number }>;
+  maxAlive: number;
+  spawnStagger: number;
+  spawnFar: number;
+  pursuitEvery: number;
+  pursuitMinAlive: number;
+  pursuitExtra: number;
+  titleSpeed: number;
+  titleFov: number;
+}
+
+export interface GameModule {
+  state: GameState;
+  flow?: GameFlowConfig;
+  run?: Record<string, any>;
+  menus?: MenusModule;
+  start(opts?: { skipIntro?: boolean; quick?: boolean }): void;
+  pause?(): void;
+  resume?(): void;
+  update(dt: number): boolean;
+  debugCut?(): void;
+}
+
 export interface ShowcaseResult {
   cam?: [number, number, number];
   target?: [number, number, number];
@@ -373,17 +693,17 @@ export interface GameContext {
   mats: MaterialsModule;
   physics: PhysicsModule;
   props: PropsModule;
-  input: any;
+  input: InputModule;
   level: LevelModule;
   backdrop: BackdropModule;
   ground: GroundModule;
   fx: FxModule;
-  audio: any;
-  player: any;
-  combat: any;
-  weapon: any;
-  enemies: any;
-  hud: any;
-  game: any;
+  audio: AudioModule;
+  player: PlayerModule;
+  combat: CombatModule;
+  weapon: WeaponModule;
+  enemies: EnemiesModule;
+  hud: HudModule;
+  game: GameModule;
   bench?: { frame(dt: number): void };
 }

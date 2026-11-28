@@ -4,7 +4,16 @@
  */
 
 import * as THREE from 'three';
-import type { BackdropModule, FxModule, GroundModule, MaterialsModule } from './types.js';
+import type {
+  AudioModule,
+  BackdropModule,
+  EnemiesModule,
+  FxModule,
+  GroundModule,
+  HudModule,
+  MaterialsModule,
+  WeaponModule,
+} from './types.js';
 
 export const noop = (): void => {};
 
@@ -39,7 +48,7 @@ export const STUBS = {
     addEmitter: () => ({ stop: noop, setPos: noop }),
   }),
 
-  audio: () => {
+  audio: (): AudioModule => {
     const loopStub = { setPos: noop, setGain: noop, setPitch: noop, stop: noop };
     return {
       stub: true,
@@ -54,7 +63,7 @@ export const STUBS = {
     };
   },
 
-  weapon: () => ({
+  weapon: (): WeaponModule => ({
     stub: true,
     update: noop,
     reset: noop,
@@ -68,7 +77,7 @@ export const STUBS = {
     spread: 0.01,
   }),
 
-  enemies: () => ({
+  enemies: (): EnemiesModule => ({
     stub: true,
     list: [],
     update: noop,
@@ -79,7 +88,7 @@ export const STUBS = {
     alert: noop,
   }),
 
-  hud: () => ({
+  hud: (): HudModule => ({
     stub: true,
     update: noop,
     show: noop,
