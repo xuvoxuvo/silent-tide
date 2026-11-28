@@ -38,7 +38,7 @@
       </nav>
 
       <div class="sidebar-foot">
-        <div>当前进度：全量 60 个源码模块 Strict TS 化（<code>allowJs: false</code>，0 个 <code>.js</code>）</div>
+        <div>当前架构：<code>src/engine/</code>（35 TS + 42 GLSL）+ <code>src/games/saltline/</code>（29 TS + 22 GLSL），0 `.js` 遗留</div>
       </div>
     </aside>
 
@@ -46,13 +46,13 @@
       <header class="hero hero-single">
         <div>
           <div class="hero-badges">
-            <span class="badge ok">已完结：60 个 Strict TS 模块</span>
-            <span class="badge ok">allowJs: false · 0 个 JS 遗留</span>
-            <span class="badge hot">内核与硬编码 assets/ 已解耦</span>
+            <span class="badge ok">66 个 Strict TS + 64 个 .glsl</span>
+            <span class="badge ok">allowJs: false · 0 engine→game 逆向依赖</span>
+            <span class="badge hot">Vite + vite.config.ts · dist/ 构建说明</span>
           </div>
-          <h1>工程与演进决策 Q&amp;A：两梯队全量 TS 重构与类现代引擎架构拆分</h1>
+          <h1>工程与演进决策 Q&amp;A：引擎/游戏分层、GLSL 抽离与外部目录整合</h1>
           <p>
-            大型重构最忌“把硬编码内容和可复用内核混成一锅粥”。本仓库已先后完成第一梯队（玩法与引擎壳 8 个系统）与第二梯队（武器 CAD / 敌人骨骼 IK / 离线 DSP 音频 3 大程序化子系统）的 100% 严格 TypeScript 迁移，并把通用引擎内核与 Saltline 硬编码资产彻底分离。
+            在完成第一、第二梯队 Strict TypeScript 迁移后，我们进一步将所有内联 GLSL 着色器抽离为 <code>*.glsl</code> 独立文件，把通用能力下沉至游戏无关的 <code>src/engine/</code>，把原版港湾业务收口至 <code>src/games/saltline/</code>，并清理了仓库根目录与第三方 skill 许可结构。
           </p>
         </div>
       </header>
@@ -69,12 +69,12 @@
             <h3>3D 渲染管线参数极其密集，TypeScript 能把隐性运行期拼写灾难拦在编辑期</h3>
           </div>
           <p style="color:var(--text-muted);font-size:14.5px;margin:0 0 12px;">
-            本次已完成全量 <code>src/</code>（60 个 `.ts` 模块，<code>tsc --noEmit</code> 与 <code>allowJs: false</code>）的 Strict TS 重构，编译器在重构阶段直接抓住了多类肉眼极难发现的实 Bug：
+            本次已完成全量 <code>src/</code>（131 个源码与着色器文件，包含 66 个 `.ts` + 64 个 `.glsl` + `styles.css`，<code>tsc --noEmit</code> 与 <code>allowJs: false</code>）的架构重构，编译器可直接抓出多类隐性问题：
           </p>
           <ul style="color:var(--text-muted);font-size:14px;padding-left:20px;margin:0;">
-            <li><strong>参数签名错位实时捕获</strong>：在重写真实道具建造器 <code>Kn.decal(handle, w, xform, h)</code> 时，如果不写接口签名极易把 <code>xform</code> 和 <code>h</code> 填反；开启 <code>strict: true</code> 后编译器当场标红阻断。</li>
-            <li><strong>模块契约白纸黑字</strong>：通过 <code>src/core/types.ts</code> 定义 <code>GameContext</code>、<code>MaterialsModule</code>、<code>RenderModule</code>、<code>PhysicsModule</code>、<code>PlayerModule</code>、<code>CombatModule</code>、<code>WeaponModule</code>、<code>EnemiesModule</code>、<code>AudioModule</code> 等全量接口，后续阶段二新增矿脉系统时直接享有完整 IDE 补全。</li>
-            <li><strong>内核与资产彻底解耦</strong>：借助 <code>cad-core.ts</code>、<code>rig-core.ts</code>、<code>dsp-core.ts</code> 与对应 <code>assets/</code> 目录分离，阶段二替换 Vein Breaker 凿岩枪、矿洞敌人与声效配方时无需重构底层系统。</li>
+            <li><strong>参数签名错位实时捕获</strong>：在重写真实道具建造器 <code>Kn.decal(handle, w, xform, h)</code> 时，开启 <code>strict: true</code> 立刻拦下参数传反的笔误。</li>
+            <li><strong>引擎与游戏契约白纸黑字</strong>：通过 <code>src/engine/core/types.ts</code> 定义 <code>GameDefinition</code>、<code>AudioCatalogBundle</code>、<code>MenuContentConfig</code> 与全量模块接口，任何新游戏只需实现 `GameDefinition` 即可挂载进 <code>runGameApp()</code>，<code>src/engine/</code> 对 <code>src/games/</code> 保持 <strong>0 反向 import</strong>。</li>
+            <li><strong>GLSL 源码脱离 TS 字符串地狱</strong>：全部 64 个顶点/片元着色器与 `#include` 片段均通过 Vite `?raw` 从 <code>*.vert.glsl</code> / <code>*.frag.glsl</code> / <code>*.chunk.glsl</code> 引入（由 <code>src/vite-env.d.ts</code> 声明类型），语法高亮与后续矿洞魔改更直观。</li>
           </ul>
         </div>
       </section>
@@ -83,59 +83,55 @@
       <section class="chapter" id="q-ts-migration">
         <div class="chapter-head">
           <span class="chapter-num">Q2</span>
-          <h2>两梯队全量 TypeScript 迁移与内核/资产拆分结构总览</h2>
+          <h2>通用引擎、Saltline 游戏业务、独立 Shader 与根目录结构总览</h2>
         </div>
         <div class="callout good">
-          <strong>已完成两梯队 100% 迁移（<code>src/</code> 下 0 个 `.js`，<code>tsconfig.json</code> 已锁定 <code>allowJs: false</code>）：</strong><br /><br />
-          第一梯队完成玩法骨架与引擎壳拆分（<code>main / physics(+nav-grid) / input(+bindings, touch-overlay) / player / combat / game(+mission-config) / ui</code>）；第二梯队将 3 大程序化系统全部重构为 <strong>“可复用引擎内核 + 硬编码 <code>assets/</code> 资产目录”</strong>，并通过 Vite 65 模块打包与 13 项 Playwright 像素回归门禁（最大像素差仅 <code>0.052%</code>，<code>err=0</code>）。
+          <strong>当前仓库已落地类现代专业引擎的三层结构（<code>vite.config.ts</code> 打包 132 模块，Playwright 13 项像素差 ≤ <code>0.052%</code>，<code>err=0</code>）：</strong><br /><br />
+          • <strong>通用引擎层 <code>src/engine/</code>（35 `.ts` + 42 `.glsl`）</strong>：只负责渲染管线、材质烘焙、碰撞导航、FPS/输入、粒子、CAD/IK 原语、DSP 音频引擎与 UI 壳，严禁依赖任何具体游戏。<br />
+          • <strong>具体游戏层 <code>src/games/saltline/</code>（29 `.ts` + 22 `.glsl`）</strong>：通过 <code>GameDefinition</code>、<code>AudioCatalogBundle</code>、<code>MenuContentConfig</code> 注入 36 类港口道具、PAC-9 步枪、Gull/Hound 敌人、音频配方与任务状态机。<br />
+          • <strong>外部目录与 <code>dist/</code> 治理</strong>：<code>dist/</code> 是 <code>npm run build</code> 的本地生产产物（已 <code>.gitignore</code>，仅在预览/Playwright/静态发布时生成，不提交 Git）；已将 <code>third_party/</code> 开源许可合并入 <code>.agents/licenses/awesome-gamedev-agent-skills/</code>，并清理空目录 <code>target/</code> 与一次性拆分脚本。
         </div>
 
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>迁移梯队与子系统</th>
-                <th>拆分后 `.ts` 结构</th>
-                <th>职责分层（引擎内核 vs 资产数据）</th>
+                <th>架构分层与子系统</th>
+                <th>目录与核心模块</th>
+                <th>职责边界与复用能力</th>
                 <th>验证状态</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td><strong>梯队一 · 玩法核心</strong></td>
-                <td><code>combat/index.ts</code> · <code>player/index.ts</code> · <code>input/{bindings,touch-overlay,index}.ts</code></td>
-                <td>100% 通用 FPS 移动、后坐、输入与命中结算核心</td>
-                <td><span class="badge ok">已迁移 · 0 JS</span></td>
+                <td><strong>引擎 · 底座与启动器</strong></td>
+                <td><code>engine/core/*.ts</code> · <code>engine/runtime/app.ts</code> · <code>main.ts</code></td>
+                <td><code>GameDefinition</code> 契约、事件/PRNG/几何批处理与 <code>?show=</code> 主循环</td>
+                <td><span class="badge ok">0 游戏耦合</span></td>
               </tr>
               <tr>
-                <td><strong>梯队一 · 物理与导航</strong></td>
-                <td><code>physics/index.ts</code> · <code>physics/nav-grid.ts</code></td>
-                <td>0.5m 空间哈希 AABB、动态增删碰撞与 A* 导航网格</td>
-                <td><span class="badge ok">已迁移 · 0 JS</span></td>
+                <td><strong>引擎 · 渲染与材质</strong></td>
+                <td><code>engine/render/{*.ts,shaders/*.glsl}</code> · <code>engine/materials/{*.ts,shaders/*.glsl}</code></td>
+                <td>WebGL2 11-Pass HDR + PCSS、29 套 MRT 烘焙 PBR（18 + 15 个 `.glsl`）</td>
+                <td><span class="badge ok">diff=0.000%</span></td>
               </tr>
               <tr>
-                <td><strong>梯队一 · 流程与 UI</strong></td>
-                <td><code>game/{mission-config,index}.ts</code> · <code>ui/{menus-content,menus,hud}.ts</code> · <code>main.ts</code></td>
-                <td>启动 DI 容器、主循环、任务数据与终端 HUD</td>
-                <td><span class="badge ok">已迁移 · 0 JS</span></td>
+                <td><strong>引擎 · 物理/FPS/粒子</strong></td>
+                <td><code>engine/physics/*.ts</code> · <code>engine/input/*.ts</code> · <code>engine/fps/*.ts</code> · <code>engine/fx/</code></td>
+                <td>0.5m 空间哈希 + A*、键鼠/手柄/触屏、FPS 手感、实例化粒子（4 `.glsl`）</td>
+                <td><span class="badge ok">diff=0.008%</span></td>
               </tr>
               <tr>
-                <td><strong>梯队二 · 武器 CAD</strong></td>
-                <td><code>weapon/cad-core.ts</code> + <code>assets/pac9-rifle.ts</code> + <code>index.ts</code></td>
-                <td><code>cad-core</code> 通用造型/手套放样/弹簧 vs PAC-9 步枪资产</td>
-                <td><span class="badge ok">已迁移 · diff=0.000%</span></td>
+                <td><strong>引擎 · 程序化/音频/UI</strong></td>
+                <td><code>engine/procedural/{cad,rig,prop}*</code> · <code>engine/audio/</code> · <code>engine/ui/</code></td>
+                <td>造型/CAD/3-DOF IK（5 `.glsl`）、DSP+5 总线运行时、可配置 HUD/菜单框架</td>
+                <td><span class="badge ok">audioStub=false</span></td>
               </tr>
               <tr>
-                <td><strong>梯队二 · 敌人骨骼 IK</strong></td>
-                <td><code>enemies/rig-core.ts</code> + <code>assets/saltline-units.ts</code> + <code>index.ts</code></td>
-                <td><code>rig-core</code> 骨骼绑定/3-DOF IK/命中盒 vs Gull/Hound 资产</td>
-                <td><span class="badge ok">已迁移 · diff=0.000%</span></td>
-              </tr>
-              <tr>
-                <td><strong>梯队二 · 离线音频 DSP</strong></td>
-                <td><code>audio/dsp-core.ts</code> + <code>assets/saltline-{sfx,music}.ts</code> + <code>index.ts</code></td>
-                <td><code>dsp-core</code> 滤波/包络/混响 + 5 总线运行时 vs Saltline 配方库</td>
-                <td><span class="badge ok">已迁移 · audioStub=false</span></td>
+                <td><strong>游戏 · Saltline 领域</strong></td>
+                <td><code>games/saltline/{index,level,backdrop,ground,props,weapon,enemies,audio,game,config}/</code></td>
+                <td>港口关卡/海浪雨幕、PAC-9 步枪、机器狗/无人机、声效目录与 22 个专属 `.glsl`</td>
+                <td><span class="badge ok">13 项全过线</span></td>
               </tr>
             </tbody>
           </table>

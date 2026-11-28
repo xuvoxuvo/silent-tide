@@ -21,15 +21,13 @@ DSH 会自动扫描 `.agents/skills/<name>/SKILL.md`，安装后立即出现在�
 ### 1.1 来源与许可
 
 - 仓库：[gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills)
-- 许可：Apache-2.0（全文见 [`third_party/awesome-gamedev-agent-skills/LICENSE`](../third_party/awesome-gamedev-agent-skills/LICENSE)）
+- 许可：Apache-2.0（全文见 [`.agents/licenses/awesome-gamedev-agent-skills/LICENSE`](../.agents/licenses/awesome-gamedev-agent-skills/LICENSE)）
 - 版权：Copyright 2026 Abhishek Barali and contributors
 - 我们**原样复制**了上述 7 个技能目录（含 `references/`），未修改内容；
-  归属说明见 [`third_party/awesome-gamedev-agent-skills/NOTICE`](../third_party/awesome-gamedev-agent-skills/NOTICE)。
+  归属说明见 [`.agents/licenses/awesome-gamedev-agent-skills/NOTICE`](../.agents/licenses/awesome-gamedev-agent-skills/NOTICE)。
 - 升级方式：重新拉取上游对应目录覆盖；如果本地修改，必须在文件头注明改动。
 
-> 为什么不用 `nolantait/bevy-starter` 的技能：那套是 Bevy 0.19 的 API 参考，
-> 与 0.20 有已知差异（`Message`、`CursorOptions` 等）。引擎 API 由本项目的
-> [`AGENTS.md`](../AGENTS.md) 事实表维护，不重复引入过期内容。
+> 已彻底迁移到 `Vite + TypeScript + Three.js r180 + WebGL2` 技术栈，`vb-dev-loop` 技能已同步更新为 `npm run typecheck / build / verify` 验证工作流。
 
 ## 2. 技能在流程中的位置
 

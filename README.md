@@ -2,9 +2,9 @@
 
 第一人称射击采矿 Roguelite（WebGL2 网页版）：在坍塌的矿脉里用电磁凿岩枪打碎矿层、磁吸回收矿石，并在氧气耗尽前决定"再挖一块还是撤离"。
 
-- **技术路线**：`Vite` + `TypeScript`（`strict: true, allowJs: false`，全量 `src/` 已完成 100% 严格类型化且区分引擎内核与硬编码 `assets/`）+ `Three.js r180` + `WebGL2`（HDR 多重后处理 + 程序化 PBR/Shader + `OfflineAudioContext` 离线程序化音频）
-- **交互式架构报告站（GitHub Pages 就绪）**：直接打开 [docs/index.html](docs/index.html)（支持 `file://` 离线或部署 GitHub Pages `/docs` 目录浏览），内置 **渲染与高完成度报告**、**零外部资产模型与声音揭秘**、**全量 Strict TS 重构与引擎内核拆分总览**。
-- **当前状态**：**阶段一保真拆分 & 全量 Strict TypeScript 重构完成**（`tsc --noEmit` + `vite build` 65 模块 + Playwright 13 项视觉基线与 `gameplay-smoke` 全通过，准备进入阶段二 Vein Breaker 垂直切片设计）
+- **技术路线**：`Vite`（`vite.config.ts`）+ `TypeScript`（`strict: true, allowJs: false`，严格划分可复用通用引擎 `src/engine/` 与 Saltline 游戏业务 `src/games/saltline/`，并抽离全量 **64** 个独立 `.glsl` 着色器）+ `Three.js r180` + `WebGL2`
+- **交互式架构报告站（GitHub Pages 就绪）**：直接打开 [docs/index.html](docs/index.html)（支持 `file://` 离线或部署 GitHub Pages `/docs` 目录浏览），内置 **渲染与高完成度报告**、**零外部资产模型与声音揭秘**、**全量 Strict TS 重构与引擎/游戏/Shader 解耦总览**。
+- **当前状态**：**阶段一保真拆分 & 通用引擎/游戏解耦 & GLSL 抽离完成**（`tsc --noEmit` + `vite build` 132 模块 + Playwright 13 项视觉基线与 `gameplay-smoke` 全通过，准备进入阶段二 Vein Breaker 垂直切片设计）
 - **历史备份**：原 Rust + Bevy 0.20 + Avian 0.8 原型已完整归档于分支 `archive/rust-bevy`（标签 `backup/rust-bevy-final`）
 
 ## 核心文档导航

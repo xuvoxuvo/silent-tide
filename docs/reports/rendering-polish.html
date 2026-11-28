@@ -222,9 +222,9 @@
         <div class="mod-grid" id="modules-grid"></div>
         <div class="callout good" style="margin-top:22px;">
           <strong>下一步进入阶段二（Vein Breaker 肉鸽挖矿改造）时的直接复用建议：</strong><br />
-          1. <strong>矿洞光照氛围</strong>：直接沿用 <code>src/render/</code> 的双相机 + <code>hdrTarget</code> + 体积雾 + <code>interiorEnv</code>（把雨港换成微光萤矿 + 矿灯投影）；<br />
-          2. <strong>可破坏矿脉砖块与损伤反馈</strong>：沿用 <code>src/mats/surface-patch.ts</code> 的 <code>onBeforeCompile</code> 状态档位复用思路 + <code>src/fx/particles.ts</code> 的零 GC 实例化碎屑与磁吸光流；<br />
-          3. <strong>矿洞支柱/铁轨/采矿设施</strong>：沿用 <code>src/props/builder-core.ts</code>（倒角盒 + 放样 + 顶色 AO + 自动生成精确 AABB 碰撞盒），大幅缩短手写 3D 模型时间。
+          1. <strong>矿洞光照氛围</strong>：直接沿用 <code>src/engine/render/</code> 的双相机 + <code>hdrTarget</code> + 体积雾 + <code>interiorEnv</code>，并在 <code>src/engine/render/shaders/</code> 独立 `.glsl` 中调整光雾色温（把雨港换成微光萤矿 + 矿灯投影）；<br />
+          2. <strong>可破坏矿脉砖块与损伤反馈</strong>：沿用 <code>src/engine/materials/surface-patch.ts</code> 的 <code>onBeforeCompile</code> 状态档位复用思路 + <code>src/engine/fx/particles.ts</code> 的零 GC 实例化碎屑与磁吸光流；<br />
+          3. <strong>矿洞支柱/铁轨/采矿设施</strong>：沿用 <code>src/engine/procedural/prop-builder.ts</code>（倒角盒 + 放样 + 顶色 AO + 自动生成精确 AABB 碰撞盒），新建 <code>src/games/vein-breaker/</code> 实现 <code>GameDefinition</code> 挂载到通用引擎即可，无需改动引擎代码。
         </div>
       </section>
     </main>

@@ -1,0 +1,101 @@
+
+{
+  vec2 gxz = vGWorld.xz;
+  float gDist = length(cameraPosition - vGWorld);
+  vec2 muv = (gxz - uMaskRect.xy) * uMaskRect.z;
+  float mIn = smoothstep(0.0, 0.05, min(min(muv.x, 1.0 - muv.x), min(muv.y, 1.0 - muv.y)));
+  vec4 mk = mix(vec4(0.66, 0.5, 0.0, 0.5), gBicubic(uMask, muv, uMaskRes), mIn);
+  vec4 d1 = texture2D(uDetail, gxz * 0.21);
+  vec4 d2 = texture2D(uDetail, gxz * 1.37 + 0.37);
+  vec4 n1 = texture2D(uDetailN, gxz * 1.37 + 0.37);
+  vec4 n0 = texture2D(uDetailN, gxz * 0.21);
+  float grain = d2.r;
+  vec2 sj = gxz / 6.0;
+  vec2 sf = (0.5 - abs(fract(sj) - 0.5)) * 6.0;
+  float jd = min(sf.x, sf.y) + (d1.a - 0.5) * 0.035;
+  float jaa = fwidth(jd) + 1e-5;
+  float tarW = 0.022 + 0.03 * d1.g;
+  float tar = (1.0 - smoothstep(tarW - jaa, tarW + jaa, jd)) * clamp(tarW / jaa, 0.0, 1.0);
+  float groove = (1.0 - smoothstep(0.004, 0.012 + jaa, jd)) * clamp(0.02 / jaa, 0.0, 1.0);
+  vec2 sid = floor(sj);
+  float sh = fract(sin(dot(sid, vec2(127.1, 311.7))) * 43758.5453);
+  float sh2 = fract(sh * 7.31 + 0.13);
+  float crArea = smoothstep(0.6, 0.76, mk.a * 0.7 + sh * 0.45);
+  float cfw = fwidth(d1.b) * 1.5 + 0.004;
+  float crack = smoothstep(0.955 - cfw, 0.975, d1.b) * crArea;
+  float seal = smoothstep(0.915 - cfw, 0.94, d1.b) * crArea * step(0.72, sh2);
+  float conc = smoothstep(15.6, 16.6, gxz.x + (d1.g - 0.5) * 0.6);
+  vec3 alb = mix(vec3(0.125, 0.125, 0.13), vec3(0.22, 0.215, 0.2), conc);
+  alb *= (0.8 + 0.4 * sh2) * (0.8 + 0.4 * d1.g) * (0.62 + 0.76 * grain);
+  alb += vec3(0.11, 0.105, 0.095) * smoothstep(0.58, 0.78, d2.a) * (1.0 - conc * 0.6);
+  float polish = smoothstep(0.38, 0.72, mk.a);
+  alb *= mix(1.0, 0.78, polish);
+  alb = mix(alb, vec3(0.018, 0.018, 0.02), max(max(tar, seal * 0.4) * 0.94, crack * 0.9));
+  alb *= 1.0 - 0.62 * mk.b;
+  vec2 kuv = (gxz - uMarkRect.xy) * uMarkRect.zw;
+  float kIn = step(0.0, kuv.x) * step(kuv.x, 1.0) * step(0.0, kuv.y) * step(kuv.y, 1.0);
+  vec3 mp = texture2D(uMarks, kuv).rgb;
+  float kpx = max(fwidth(kuv.x), fwidth(kuv.y)) * uMarkRes;
+  if (kpx < 1.0) mp = mix(gBicubic(uMarks, kuv, uMarkRes).rgb, mp, smoothstep(0.5, 1.0, kpx));
+  mp *= kIn;
+  float kw = clamp(kpx * 0.5, 0.16, 0.5);
+  float chipN = 0.5;
+  if (max(mp.r, mp.g) > 0.02) {
+    float cf2 = 1.0 - smoothstep(6.0, 18.0, gDist), cf3 = 1.0 - smoothstep(2.5, 7.0, gDist);
+    chipN = gVN(gxz * 17.0) * 0.45 + mix(0.5, gVN(gxz * 57.0 + 11.0), cf2) * 0.33 + mix(0.5, gVN(gxz * 181.0 + 5.0), cf3) * 0.22;
+  }
+  float chip = chipN * 0.62 + d1.a * 0.38;
+  float wear = clamp(mk.a * 1.25 - 0.22 + mp.b * 0.6, 0.0, 1.0);
+  float wt = mix(0.24, 0.55, wear);
+  float keep = smoothstep(wt - 0.045, wt + 0.045, chip) * (1.0 - max(tar, crack));
+  float eN = (chipN - 0.5) * 0.55 * (1.0 - kw * 2.0);
+  float pY = smoothstep(0.5 - kw, 0.5 + kw, mp.r + eN) * keep;
+  float pW = smoothstep(0.5 - kw, 0.5 + kw, mp.g + eN) * keep;
+  alb *= 1.0 - 0.6 * mp.b * (1.0 - 0.5 * conc);
+  float fade = 0.72 + 0.28 * d1.g;
+  alb = mix(alb, vec3(0.52, 0.34, 0.035) * fade, pY * 0.94);
+  alb = mix(alb, vec3(0.47, 0.47, 0.44) * fade, pW * 0.94);
+  float paint = max(pY, pW);
+  float sf2 = 1.0 - smoothstep(25.0, 60.0, gDist), sf3 = 1.0 - smoothstep(8.0, 22.0, gDist);
+  float sn1 = gVN(gxz * 2.5 + 3.0), sn2 = mix(0.5, gVN(gxz * 6.7 + 17.0), sf2), sn3 = mix(0.5, gVN(gxz * 20.0 + 9.0), sf3);
+  float sn = sn1 * 0.5 + sn2 * 0.3 + sn3 * 0.2;
+  float depth = 0.5 - mk.r + (sn - 0.5) * 0.11 + (d1.g - 0.5) * 0.03 + (grain - 0.5) * 0.012 + groove * 0.04 + crack * 0.02 - paint * 0.01;
+  float puddle = smoothstep(0.0, 0.035, depth) * uWetG;
+  float deep = smoothstep(0.0, 0.22, depth);
+  float bandW = 0.05 + 0.15 * sn1 * sn1 + 0.05 * d1.g;
+  float soak = smoothstep(-bandW, 0.0, depth) * uWetG;
+  float fringe = smoothstep(-0.65, -0.02, depth);
+  float dryP = 1.0 - smoothstep(0.2, 0.42, mk.g + fringe * 0.55 + (d1.g - 0.5) * 0.25 + (sn - 0.5) * 0.12);
+  float damp = (1.0 - dryP) * uWetG;
+  float wet = clamp(damp * 0.7 + soak * 0.3, 0.0, 1.0);
+  float film = clamp(soak * (1.0 - smoothstep(0.35, 0.95, grain + (1.0 - soak) * 0.6)) + groove * 0.5, 0.0, 1.0) * (1.0 - paint * 0.4);
+  alb *= mix(0.95, mix(0.7, 0.54, 1.0 - paint), damp);
+  alb *= mix(1.0, 0.5, soak);
+  alb = mix(alb, alb * mix(0.85, 0.4, deep) + vec3(0.004, 0.006, 0.0065) * deep, puddle);
+  diffuseColor.rgb *= alb;
+  float rough = mix(0.74, 0.42, damp) + (grain - 0.5) * 0.24 + (d1.g - 0.5) * 0.16 + conc * 0.03 - paint * 0.05;
+  rough -= polish * 0.07 + mk.b * 0.16 + max(tar, seal) * 0.1;
+  rough = mix(rough, 0.2 + (grain - 0.5) * 0.14, soak * 0.9);
+  rough = mix(rough, 0.13, film * 0.8);
+  rough += smoothstep(10.0, 80.0, gDist) * 0.04;
+  rough = mix(clamp(rough, 0.1, 1.0), 0.055, puddle);
+  vec2 nxz = (n1.rg - 0.5) * mix(2.1, 0.7, max(film, soak * 0.6)) + (n0.ba - 0.5) * 0.3;
+  nxz *= 1.0 - puddle;
+  float wsum = puddle + film * 0.2;
+  vec2 wv = texture2D(uDetailN, gxz * 0.13 + uTime * vec2(0.031, 0.017)).ba - 0.5;
+  vec2 wv2 = texture2D(uDetailN, gxz.yx * 0.31 - uTime * vec2(0.043, 0.027)).ba - 0.5;
+  if (wsum > 0.004) {
+    float rf = 1.0 - smoothstep(10.0, 34.0, gDist);
+    vec2 rip = vec2(0.0);
+    if (rf > 0.0) {
+      vec2 gp2 = vec2(0.8 * gxz.x - 0.6 * gxz.y, 0.6 * gxz.x + 0.8 * gxz.y);
+      vec2 r2 = gRipple(gp2, uTime * 0.87, 1.31, 2.0);
+      rip = gRipple(gxz, uTime, 0.83, 1.0) + vec2(0.8 * r2.x + 0.6 * r2.y, -0.6 * r2.x + 0.8 * r2.y) * 0.9 + gRipple(gxz.yx, uTime * 1.13, 0.57, 3.0).yx * 0.6;
+      rip *= rf * (0.3 + 0.7 * uRain) * 0.3 * smoothstep(0.0, 0.08, depth);
+    }
+    nxz += (rip + (wv * 0.03 + wv2 * 0.018) * (0.4 + 0.6 * deep)) * wsum;
+    rough += (1.0 - rf) * 0.03 * puddle * uRain;
+  }
+  gSoak = soak;
+  gRough = rough; gNxz = nxz; gPuddle = puddle; gWet = wet; gFilm = film;
+}

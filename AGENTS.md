@@ -1,7 +1,7 @@
 # AGENTS.md — Vein Breaker
 
 > 本项目的一页契约。任何 AI 会话开始前必须先读本文件。
-> 当前状态：**Web 架构重启（阶段一准备：Saltline 架构保真拆分 → Vein Breaker 肉鸽挖矿改造）**。
+> 当前状态：**阶段一完成 & 引擎/游戏/资产分层重构完成（Vite + Strict TypeScript + Three.js r180 + Playwright 全过线，待开启阶段二 Vein Breaker 改造）**。
 > 过去的 Rust/Bevy/Avian 实现已完整归档在分支 `archive/rust-bevy` 与标签 `backup/rust-bevy-final`。
 
 ## 1. 项目定位
@@ -32,46 +32,52 @@
 | 构建工具 | `Vite` | ESM 热更新；发布可选 `vite-plugin-singlefile` |
 | 回归测试 | `playwright-core` + Chrome | 自动化截图与像素回归（`?seed=4207&dt=0.016667&noaudio=1`） |
 
-## 3. 常用命令（阶段一搭建后生效）
+## 3. 常用命令
 
 ```powershell
 npm run dev          # Vite 本地开发服务器
-npm run build        # 生产构建到 dist/
+npm run typecheck    # Strict TypeScript 类型检查（allowJs: false）
+npm run build        # 生产构建到 dist/（Vite 打包产物，用于预览与静态托管，不提交 Git）
 npm run verify       # 运行 Playwright 视觉基线与 E2E 检查
 ```
 
-在 `package.json` 尚未初始化前，可通过本地静态服务器运行参考原版：
-
-```powershell
-python -m http.server 8731 -d reference/saltline-fable-5.2
-```
-
-## 4. 目标目录约定
+## 4. 目标目录约定（引擎内核 vs 游戏业务 vs 独立 Shader 资产）
 
 ```
 src/
-  main.js            启动器、主循环、?show= 展台路由、?bench=1 面板
-  core/              常量、质量档位、事件总线、PRNG、几何工具、降级桩
-  render/            WebGL2 渲染器、PMREM、天空/PCSS/后处理 Shader
-  mats/              程序化纹理与 onBeforeCompile 表面补丁
-  physics/           空间哈希、AABB/胶囊碰撞、射线检测
-  props/             程序化 3D 道具与第一人称手部几何
-  level/             关卡结构与房间生成（阶段二接入）
-  backdrop/          远景环境
-  ground/            湿表面、反射水洼/水面
-  fx/                实例化粒子（滴水、粉尘、曳光、碎屑）
-  audio/             OfflineAudioContext 合成器、5 总线、IR 混响、动态音乐
-  input/             键鼠（Pointer Lock）/ 手柄 / 触屏输入
-  player/            FPS 移动、跳跃、head-bob、后坐、震屏
-  combat/            命中箱与伤害分发
-  weapon/            程序化武器模型、弹簧姿态、热量/射击系统
-  mining/            （阶段二新增）矿脉簇、破坏材质档位、磁吸矿石
-  enemies/           程序化骨骼、AI、S1 敌人与环境威胁
-  ui/                CSS、HUD、菜单与设置面板
-  game/              状态机、氧气/背包/撤离循环、局间升级、无线电调度
-tools/               Playwright 自动化视觉对比与基准脚本
-docs/                设计文档、架构规划、研究笔记
-reference/           本地参考资料（已 gitignore，禁止修改或提交）
+  main.ts                  薄入口：挂载 GameDefinition 启动通用引擎
+  vite-env.d.ts            Vite `?raw` GLSL 等资源类型声明
+  engine/                  游戏无关的可复用 WebGL2 通用引擎（严禁反向 import games/）
+    core/                  配置、事件总线、PRNG、几何批处理、降级桩与 GameDefinition 契约
+    runtime/               通用启动器 app.ts、?show= 路由、?bench=1、主循环
+    render/                WebGL2/HDR 管线、PCSS、后处理 + shaders/*.glsl（18 个着色器）
+    materials/             GPU MRT 材质烘焙与湿润/掉漆补丁 + shaders/*.glsl（15 个着色器）
+    physics/               0.5m 空间哈希碰撞、A* 导航网格、射线检测
+    input/                 键鼠（Pointer Lock）/ 手柄 / 触屏输入
+    fps/                   通用第一人称移动控制器与战斗射线结算
+    fx/                    零 GC 实例化粒子引擎 + shaders/*.glsl（4 个着色器）
+    procedural/            通用造型/雕刻、CAD（cad-core）与骨骼/3-DOF IK（rig-core）+ shaders/*.glsl（5 个）
+    audio/                 通用 DSP 内核与 5 总线/双卷积混响运行时（runtime.ts）
+    ui/                    通用工业终端样式、HUD 与菜单框架（接收 MenuContentConfig）
+  games/
+    saltline/              Saltline 具体游戏内容与硬编码资产（阶段二可并行或替换新增 games/vein-breaker/）
+      index.ts             Saltline GameDefinition 清单
+      shaders/             游戏专属地面/海浪/雨雪/光学瞄具/信标/探照灯 GLSL（22 个着色器）
+      props/               36 类码头工业道具与注册表
+      level/               港口关卡布局、棚屋室内边界与码头岸线
+      backdrop/            远景吊机、货轮与盘旋海鸥
+      ground/              湿沥青高度场、水洼反射、Gerstner 海浪与降雨特效
+      weapon/              PAC-9 步枪资产（pac9-rifle.ts）与武器控制器
+      enemies/             Gull/Hound 单位资产（units.ts）与 AI 状态机
+      audio/               Saltline 音效/音乐配方（sfx.ts / music.ts）与目录绑定
+      game/                Saltline 主状态机、无线电与任务配置
+      config/              菜单文案与默认设置配置（MenuContentConfig）
+.agents/
+  skills/                  Project skills
+  licenses/                第三方 skill 开源许可与声明（awesome-gamedev-agent-skills）
+tools/                     Playwright 自动化视觉对比与基准脚本（verify-visual.mjs）
+docs/                      设计文档 + GitHub Pages 架构/资产报告站（docs/index.html）
+reference/                 本地参考资料（已 gitignore，禁止修改或提交）
 ```
 
 ## 5. 代码与工程约定

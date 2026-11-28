@@ -83,8 +83,8 @@
           <img class="portal-thumb" src="assets/show-mats.png" alt="材质系统与工程对比" />
           <div class="portal-body">
             <div class="portal-kicker">Report 03 · Architecture &amp; TS Migration</div>
-            <h3>工程 Q&amp;A：全量 Strict TS 重构与内核/资产分离总览</h3>
-            <p>总结两梯队全量 TypeScript 迁移成果（60 个 `.ts` 模块、0 个 `.js` 遗留、`allowJs: false`）、核心与硬编码 `assets/` 解耦结构、Three.js r180 锁定原因与 Playwright 门禁复盘。</p>
+            <h3>工程 Q&amp;A：通用引擎与游戏解耦、GLSL 资产抽离与根结构治理</h3>
+            <p>总结架构重构成果：<code>src/engine/</code>（35 TS + 42 `.glsl`）与 <code>src/games/saltline/</code>（29 TS + 22 `.glsl`）单向分层解耦、<code>allowJs: false</code>、<code>dist/</code> 构建语义与外部目录整理。</p>
             <span class="portal-cta">进入报告 03 →</span>
           </div>
         </a>
@@ -98,9 +98,9 @@
       </div>
       <div class="grid-2">
         <div class="card">
-          <h3>❓ 问：工程全量 Strict TypeScript 迁移进展如何？</h3>
-          <p><strong>已两梯队全部完成（<code>allowJs: false</code>，0 个 `.js` 遗留）：</strong>第一梯队 8 大玩法与外壳系统（<code>main/physics/input/player/combat/game/ui</code>）优先严格类型化并拆分；第二梯队将 <code>weapon / enemies / audio</code> 拆分为“可复用引擎内核（<code>cad-core / rig-core / dsp-core</code>）”与“<code>assets/</code> 硬编码原版资产”，阶段二可直接热插拔替换！</p>
-          <p><a href="reports/engineering-qa.html#q-ts-migration">查看全模块内核/资产对照表 →</a></p>
+          <h3>❓ 问：通用引擎、具体游戏和 GLSL 着色器如何分层？</h3>
+          <p><strong>单向依赖 + 独立着色器（<code>allowJs: false</code>，0 个 `.js` 遗留）：</strong><code>src/engine/</code> 封装核心管线、物理/FPS/粒子/程序化算子与 DSP 音频运行时，严禁反向引用 <code>games/</code>；全部 <strong>64 个 GLSL 着色器</strong>已抽离为 <code>*.vert/*.frag/*.chunk.glsl</code>，<code>src/games/saltline/</code> 通过 <code>GameDefinition</code> 注入引擎，阶段二可直接新增 <code>games/vein-breaker/</code>。</p>
+          <p><a href="reports/engineering-qa.html#q-ts-migration">查看全模块引擎/游戏/Shader 对照表 →</a></p>
         </div>
         <div class="card">
           <h3>❓ 问：仓库里没有 .glb 模型与 .wav 声音，它们从哪来？</h3>
