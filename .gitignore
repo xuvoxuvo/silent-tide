@@ -1,4 +1,8 @@
 /target
+/node_modules
+/dist
+/.vite
 *.png
 !docs/images/*.png
 /reference/
+/tools/shots/

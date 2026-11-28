@@ -1,157 +1,97 @@
 # AGENTS.md — Vein Breaker
 
 > 本项目的一页契约。任何 AI 会话开始前必须先读本文件。
-> 当前状态：**设计阶段（G0 之前）**。S0 射击原型已冻结为技术验证，不作为主线继续堆功能。
+> 当前状态：**Web 架构重启（阶段一准备：Saltline 架构保真拆分 → Vein Breaker 肉鸽挖矿改造）**。
+> 过去的 Rust/Bevy/Avian 实现已完整归档在分支 `archive/rust-bevy` 与标签 `backup/rust-bevy-final`。
 
-## 1. 项目
+## 1. 项目定位
 
-第一人称射击采矿：在坍塌矿脉里用凿岩枪打碎矿层，回收矿石。
-Rust + Bevy + Avian，Windows 桌面优先。
+第一人称射击采矿 Roguelite（WebGL2 网页版）：在坍塌矿脉里用电磁凿岩枪打碎矿层、磁吸回收矿石，并在氧气耗尽前决定"再挖一块还是撤离"。
 
-- 玩法：[docs/gameplay-spec.md](docs/gameplay-spec.md)
-- 设计：[docs/design-brief.md](docs/design-brief.md)
-- 实现说明：[docs/prototype-01.md](docs/prototype-01.md)
-- 目标架构：[docs/architecture.md](docs/architecture.md)
-- 工作流：[docs/ai-workflow.md](docs/ai-workflow.md)
-- **制作路线图（当前计划）：[docs/roadmap.md](docs/roadmap.md)**
-- **技能库：[docs/skills.md](docs/skills.md)**
+- **架构迁移与拆分总计划：[docs/web-migration-plan.md](docs/web-migration-plan.md)**（优先阅读）
+- 制作路线图与内容预算：[docs/roadmap.md](docs/roadmap.md)
+- 设计文档（愿景 / 角色）：[docs/design/00-vision.md](docs/design/00-vision.md)、[docs/design/01-character.md](docs/design/01-character.md)
+- 参考拆解与视觉差距分析：[docs/research/saltline-teardown.md](docs/research/saltline-teardown.md)、[docs/research/visual-gap.md](docs/research/visual-gap.md)
+- 技能库：[docs/skills.md](docs/skills.md)
 
-## 1.1 当前阶段的硬规则（内容先行）
+## 1.1 核心开发原则
 
-1. **没有设计文档的玩法系统不写代码**。设计文档在 `docs/design/NN-*.md`，
-   顺序见 `vb-design-bible` 技能。
-2. **没有内容需求的技术不做**。架构只实现设计翻译出的需求表。
-3. **当前只做 A 阶段（设计基础）**：vision → character → world → level grammar →
-   combat → economy → art/audio → G0 评审。
-4. G0 通过前，不新增玩法代码；原型只用于验证手感假设。
-5. 任何"想加一个…"先做支柱测试：强化哪条支柱？删掉会失去什么？
+1. **两阶段推进，不跳步**：
+   - **阶段一（保真拆分）**：在保持 100% 画面、手感、音频效果的前提下，将 `reference/saltline-fable-5.2/index.html` 拆分为 `Vite + Three.js r180` 模块化工程，每波拆解必须通过 Playwright 视觉对比门禁。
+   - **阶段二（Vein Breaker 改造）**：基于模块化工程落地矿洞氛围、可破坏矿脉、凿岩枪、氧气/背包/电梯闭环、局间升级与矿洞敌人，严格回溯 [00-vision.md](docs/design/00-vision.md) 三条支柱。
+2. **内容先行**：任何新增玩法系统先对表 `docs/design/` 文档与三条支柱（取矿即战斗 / 氧气决定故事 / 矿洞是叙述者）。
+3. **版本锁定**：Three.js 精确锁定 **`0.180.0`**（与参考包 `M2 = "180"` 一致），禁止擅自升级大版本，以免破坏 `ShaderChunk` 与 `onBeforeCompile` 补丁注入点。
+4. **合规边界**：`reference/` 仅作本地离线研究（已 gitignore，禁止提交到仓库）；阶段二必须 100% 替换为 Vein Breaker 原创内容，并在公开发布前完成底层模块洁净重写。
 
-## 2. 技术栈（版本锁定，勿擅自升级）
+## 2. 技术栈（目标）
 
-| crate | 版本 | 备注 |
+| 依赖 | 版本 / 选型 | 说明 |
 |---|---|---|
-| bevy | 0.20.0 | MSRV 1.97.1 |
-| avian3d | 0.8.0 | 对应 Bevy 0.20 |
-| rand / rand_chacha | 0.10 | 尚未引入 |
-| bevy_enhanced_input | 0.27.0 | 尚未引入（当前用原生输入） |
+| 运行时 | 浏览器 WebGL2 + WebAudio | 桌面优先，兼顾触屏与手柄 |
+| 3D 引擎 | `three@0.180.0` | 精确匹配参考内核 `M2 = "180"` |
+| 构建工具 | `Vite` | ESM 热更新；发布可选 `vite-plugin-singlefile` |
+| 回归测试 | `playwright-core` + Chrome | 自动化截图与像素回归（`?seed=4207&dt=0.016667&noaudio=1`） |
 
-**不可引入**（仍锁 Bevy 0.19，会拉进第二份 Bevy）：
-`bevy_hanabi 0.19`、`bevy_fps_controller 19`。
-引入任何新 crate 前，先 `cargo tree -i bevy@0.19.1` 确认没有重复 Bevy。
-
-## 3. 命令
+## 3. 常用命令（阶段一搭建后生效）
 
 ```powershell
-cargo run --offline                     # 运行原型
-cargo run --offline -- --screenshot docs/images/prototype.png
-cargo test -p vb_core                   # 规则单测
-cargo build --offline
-cargo fmt --check
-cargo clippy --offline --workspace --all-targets -- -D warnings
+npm run dev          # Vite 本地开发服务器
+npm run build        # 生产构建到 dist/
+npm run verify       # 运行 Playwright 视觉基线与 E2E 检查
 ```
 
-- 依赖已缓存时**必须加 `--offline`**：本机 cargo 走代理，联网更新索引会卡住；
-- 首次构建约 30 分钟（Bevy 依赖树），之后改 `vb_game` 约 25 秒。
+在 `package.json` 尚未初始化前，可通过本地静态服务器运行参考原版：
 
-## 4. 目录约定
-
-```
-crates/vb_core/         纯规则，禁止依赖 bevy
-crates/vb_game/src/     Bevy 应用
-  main.rs               插件组装
-  level.rs              矿室 / 矿砖 / 材质 / 灯光 / R 重建
-  player.rs             移动、视角、跳跃、光标
-  weapon.rs             hitscan 射击
-  mining.rs             矿石掉落与回收
-  viewmodel.rs          枪械模型
-  fx.rs                 曳光与命中点
-  hud.rs                HUD
-  dev.rs                截图 / 退出
-  shared.rs             资源定义
-assets/                 目前为空，关卡写死在 level.rs
-docs/                   设计、规格、架构、原型说明
-.agents/skills/         项目技能
+```powershell
+python -m http.server 8731 -d reference/saltline-fable-5.2
 ```
 
-- `vb_core` **禁止依赖 bevy**；
-- 新功能优先新建模块/插件，不在 `main.rs` 堆逻辑；
-- 跨模块共享的数据放 `shared.rs`，不要互相 import 内部实现。
+## 4. 目标目录约定
 
-## 5. 代码约定
+```
+src/
+  main.js            启动器、主循环、?show= 展台路由、?bench=1 面板
+  core/              常量、质量档位、事件总线、PRNG、几何工具、降级桩
+  render/            WebGL2 渲染器、PMREM、天空/PCSS/后处理 Shader
+  mats/              程序化纹理与 onBeforeCompile 表面补丁
+  physics/           空间哈希、AABB/胶囊碰撞、射线检测
+  props/             程序化 3D 道具与第一人称手部几何
+  level/             关卡结构与房间生成（阶段二接入）
+  backdrop/          远景环境
+  ground/            湿表面、反射水洼/水面
+  fx/                实例化粒子（滴水、粉尘、曳光、碎屑）
+  audio/             OfflineAudioContext 合成器、5 总线、IR 混响、动态音乐
+  input/             键鼠（Pointer Lock）/ 手柄 / 触屏输入
+  player/            FPS 移动、跳跃、head-bob、后坐、震屏
+  combat/            命中箱与伤害分发
+  weapon/            程序化武器模型、弹簧姿态、热量/射击系统
+  mining/            （阶段二新增）矿脉簇、破坏材质档位、磁吸矿石
+  enemies/           程序化骨骼、AI、S1 敌人与环境威胁
+  ui/                CSS、HUD、菜单与设置面板
+  game/              状态机、氧气/背包/撤离循环、局间升级、无线电调度
+tools/               Playwright 自动化视觉对比与基准脚本
+docs/                设计文档、架构规划、研究笔记
+reference/           本地参考资料（已 gitignore，禁止修改或提交）
+```
 
-- 文件 ≤ 300 行；单系统 ≤ 80 行；超过就拆。
-- 命名：`XxxPlugin` / `XxxConfig` / `XxxQueue`；避免 `utils.rs`、`helpers.rs`。
-- 玩法数值最终要进 `assets/data/*.ron`；当前阶段的临时常量集中在
-  `vb_core`（规则）与 `level.rs`（摆放）。
-- 表现层只消费状态，不得反向修改玩法组件。
-- 每块矿砖**不要**创建独立材质；按 HP 档位复用共享材质。
+## 5. 代码与工程约定
 
-## 6. Bevy 0.20 / Avian 0.8 事实（已核实）
+- 单文件建议 ≤ 400 行，按职责拆清，禁止跨模块互相修改内部状态，跨模块通信统一走 `ctx` 上下文与 `events` 总线。
+- 表现层与游戏规则解耦；热路径（主循环 `update`）避免每帧分配大量 `Vector3` / `Matrix4` / 临时对象，复用模块级缓冲变量。
+- 所有自定义 GLSL 必须通过真实无头浏览器渲染检查（`window.__errors.length === 0`），禁止只做静态语法检查就宣称完成。
+- 矿砖/道具材质按状态档位复用，禁止为单个实例创建独立 `MeshStandardMaterial` 与着色器程序。
 
-- 事件流用 `Message` / `MessageWriter` / `MessageReader`（不是 `EventReader`）。
-- 相机是 `Camera3d`；网格是 `Mesh3d` + `MeshMaterial3d`。
-- 光标设置是独立组件 `CursorOptions`（不在 `Window` 上），`Window` 通过 `#[require]` 自动带上。
-- 同一系统里同时访问 `&Transform` 与 `&mut Transform` 必须用 `Without<...>` 声明不相交，
-  否则运行期 panic（B0001）。
-- 字体大小是 `FontSize::Px(..)`，不是 `f32`。
-- Avian 的角色控制器 `MoveAndSlide` 是**系统参数**，不是组件；`MoveAndSlideConfig` 也不是组件。
-- Avian 0.8 的分层类型是 `LayerMask`（0.7 的 `CollisionLayer`/`Group` 已改名）。
-- 碰撞事件在物理步进后的 `CollisionEventSystems` 集合触发；`CollisionStart` 同时是 `Message` 与 `EntityEvent`。
-- Windows 下完整 debuginfo 会让可执行文件超过 2GB 而无法启动；
-  `Cargo.toml` 已设 `debug = 0` + `strip = "debuginfo"`，**不要改回去**。
-- 未确认的 API 一律先写探针 `cargo check`，再把结论写进 `docs/prototype-01.md` 或本节。
+## 6. 完成定义（DoD）
 
-## 7. 完成定义（DoD）
+1. 无控制台错误与未捕获异常（`window.__errors.length === 0`）；
+2. 生产构建（`npm run build`）通过；
+3. 视觉与交互改动需通过 Playwright 截图对比或实机浏览器渲染验证（附对比结果）；
+4. 阶段一的每一波拆分必须保证 `?show=` 展台与固定机位像素差异 < 1%；
+5. 更新受影响的文档与阶段检查表。
 
-1. `cargo fmt --check` 通过；
-2. `cargo clippy --offline --workspace --all-targets -- -D warnings` 通过；
-3. `cargo test --workspace` 通过；
-4. `cargo build --offline` 成功，且二进制能启动（不是只编译通过）；
-5. 视觉改动附一张 `--screenshot` 产物；
-6. 更新受影响的文档（spec / prototype-01 / 本节）。
+## 7. 禁止
 
-**未通过 1–4 的代码不允许说“完成”。**
-
-## 8. 禁止
-
-- 凭记忆写 Bevy/Avian API。
-- 升级 Bevy 或 Avian 版本（需人类确认，并单独开一轮迁移）。
-- 在 `Update` 里做物理模拟或扣血结算（物理相关逻辑优先 `FixedUpdate`）。
-- 为单块矿砖创建独立材质。
-- 一次性跨 3 个以上模块的重构而不先写计划。
-- 把 `debug` 调回完整 debuginfo（会产出无法启动的 2GB exe）。
-
-## 9. 文档索引
-
-| 文件 | 作用 |
-|---|---|
-| `docs/roadmap.md` | 阶段计划、范围阶梯、Gate 与预算（**先读这个**） |
-| `docs/skills.md` | 技能库清单、来源、许可、用法 |
-| `docs/design/` | 设计文档（vision → character → …） |
-| `docs/design-brief.md` | S0 原型的方向记录 |
-| `docs/gameplay-spec.md` | S0 原型已实现的规则与数值 |
-| `docs/prototype-01.md` | 原型代码地图、决策、踩坑 |
-| `docs/architecture.md` | 目标架构（B 阶段再更新） |
-| `docs/ai-workflow.md` | 开发流程与验证阶梯 |
-| `docs/research/saltline-teardown.md` | 参考作品拆解（表现层对标） |
-| `docs/research/saltline-port-plan.md` | 移植阶段与验收 |
-| `docs/research/saltline-port-modules.md` | 移植 crate 的模块与保真度矩阵 |
-| `docs/research/visual-gap.md` | 画面差距分析、复刻可行性与视觉冲刺计划 |
-| `docs/specs/NNN-*.md` | 单次功能规格 |
-| `docs/adr/NNNN-*.md` | 架构决策 |
-
-## 10. 技能
-
-| 技能 | 用途 |
-|---|---|
-| `vb-design-bible` | 设计文档流程 + G0 评审（当前阶段主技能） |
-| `vb-dev-loop` | 代码实现循环 |
-| `fps-shooter` | 射击模型、TTK、后坐、手感旋钮 |
-| `level-design` | 灰盒、度量、节奏、遭遇 |
-| `game-feel` | 顿帧、震屏、反馈分层 |
-| `game-ai` | 敌人 FSM / 行为树 |
-| `game-ui-ux` | HUD、菜单、焦点导航 |
-| `audio-design` | 总线、自适应音乐、SFX |
-| `performance-optimization` | 帧预算与优化 |
-
-来源与许可见 [docs/skills.md](docs/skills.md)。
+- 修改或提交 `reference/` 下的参考文件；
+- 未经视觉回归验证就宣称拆分步骤完成；
+- 擅自升级 Three.js 主版本导致 `ShaderChunk` 注入失效；
+- 将构建产物（`dist/`、`node_modules/`、`tools/shots/`）提交到 Git。
