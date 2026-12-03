@@ -1,17 +1,17 @@
-# AGENTS.md — Breakwater-09 / Saltline Engine
+# AGENTS.md — LUMENWOOD · 萤林 / Saltline Engine
 
 > 本项目的一页契约。任何 AI 会话开始前必须先读本文件。
-> 当前状态：**Breakwater-09（5 分钟暴雨潮汐巨坝高光切片）Wave 1 开发启动；`?game=saltline` 保持 Saltline 14 项零回归基线**。
+> 当前状态：**`LUMENWOOD · 萤林`（`src/games/fe/`，《Ori × Fe》风格北欧荧光折纸林，默认入口）已达 80 分视觉与交互基准线，准备进入正式玩法内容制作；`?game=saltline` 与 `?game=breakwater` 保持完整保留**。
 > 过去的 Rust/Bevy/Avian 实现已完整归档在分支 `archive/rust-bevy` 与标签 `backup/rust-bevy-final`。
 
 ## 1. 项目定位
 
-5 分钟雨夜电影感战术 FPS 切片（WebGL2 网页版）：[docs/design/breakwater-09.md](docs/design/breakwater-09.md)。
-台风夜登上失控潮汐巨坝 **09 号断潮站（Breakwater-09）**，从暴雨反光混凝土坝面杀入暖光涡轮中控厅，对抗把活人判定为“渗漏点”的水工机甲，揭开真相并在 45 秒倒计时内突围撤离。
+基于可复用 WebGL2 HDR 通用引擎（`src/engine/`），打造 **《Ori × Fe》风格北欧荧光折纸林（`LUMENWOOD · 萤林`，`src/games/fe/`）** 高完成度可玩体验。
 
-- **架构迁移与拆分总计划：[docs/web-migration-plan.md](docs/web-migration-plan.md)**（优先阅读）
-- 制作路线图与内容预算：[docs/roadmap.md](docs/roadmap.md)
-- 设计文档（愿景 / 角色）：[docs/design/00-vision.md](docs/design/00-vision.md)、[docs/design/01-character.md](docs/design/01-character.md)
+- **当前美术复盘与 80→95 分完成度手册（优先阅读）：[docs/design/lumenwood-retrospective.md](docs/design/lumenwood-retrospective.md)**
+- 设计变更日志：[docs/design/CHANGELOG.md](docs/design/CHANGELOG.md)
+- 架构迁移与拆分总计划：[docs/web-migration-plan.md](docs/web-migration-plan.md)
+- 过往探索归档：Breakwater-09（[docs/design/breakwater-09.md](docs/design/breakwater-09.md)）、Vein Breaker 愿景（[docs/design/00-vision.md](docs/design/00-vision.md)）
 - 参考拆解与视觉差距分析：[docs/research/saltline-teardown.md](docs/research/saltline-teardown.md)、[docs/research/visual-gap.md](docs/research/visual-gap.md)
 - 技能库：[docs/skills.md](docs/skills.md)
 
@@ -36,11 +36,12 @@
 ## 3. 常用命令
 
 ```powershell
-npm run dev          # Vite 本地开发服务器
+npm run dev          # Vite 本地开发服务器（默认启动 LUMENWOOD · 萤林）
 npm run typecheck    # Strict TypeScript 类型检查（allowJs: false）
 npm run build        # 生产构建到 dist/（Vite 打包产物，用于预览与静态托管，不提交 Git）
-npm run verify       # 运行 Saltline Playwright 13 项视觉基线与 E2E 检查（?game=saltline）
-npm run verify:bw    # 运行 Breakwater-09 无头渲染截图与双语/交互冒烟测试
+npm run verify:fe    # 运行 LUMENWOOD · 萤林 5 机位实机截图与互动冒烟验证（日常主力门禁）
+npm run verify       # 运行 Saltline Playwright 14 项视觉基线（仅修改 src/engine/ 或 src/games/saltline/ 时运行）
+npm run verify:bw    # 运行 Breakwater-09 无头渲染截图与双语/交互冒烟测试（?game=breakwater）
 ```
 
 ## 4. 目标目录约定（引擎内核 vs 游戏业务 vs 独立 Shader 资产）
