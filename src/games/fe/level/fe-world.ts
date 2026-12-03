@@ -30,11 +30,13 @@ import {
 import { createFeInteractions, type FeInteractionsHandle, type FloraClusterSpot } from './fe-interact.js';
 import { buildFeLandmarks, type FeLandmarksHandle } from './fe-landmarks.js';
 import { brookCenterX, brookHalfWidth, buildFeTerrain, feTerrainHeight, WATER_Y } from './fe-terrain.js';
+import { buildFeWildlife, type FeWildlifeHandle } from './fe-wildlife.js';
 
 export interface FeLevelModule extends LevelModule {
   materials: FeMaterialSystem;
   landmarks: FeLandmarksHandle;
   interactions: FeInteractionsHandle;
+  wildlife: FeWildlifeHandle;
   triggerSing(origin: THREE.Vector3): void;
 }
 
@@ -392,26 +394,78 @@ export function createFeLevel(ctx: GameContext): FeLevelModule {
     new THREE.Mesh(floraStrongB.buildGeometry(), mats.glowStrongMat),
   );
 
-  // 5. 1,400 Drifting GPU Firefly & Spirit Tree Spore Particles (gathered toward player on Sing!)
-  const SPORE_COUNT = 1400;
+  // 5. Scene-Anchored Ecological Particle Pockets (~1,050 motes with natural density contrast — no uniform box fog!)
+  const sporePts: Array<[number, number, number, [number, number, number], number]> = [];
+  const pushSpore = (x: number, y: number, z: number, c: [number, number, number], sz: number): void => {
+    sporePts.push([x, y, z, c, sz]);
+  };
+
+  // Pocket A: Giant Spirit Tree Rising Spirit Stream & Lantern Cascade (340 motes)
+  for (let i = 0; i < 340; i++) {
+    const ang = rng() * Math.PI * 2;
+    const rad = i < 160 ? rng.range(1.2, 6.2) : rng.range(4.5, 13.5);
+    const sx = Math.cos(ang) * rad;
+    const sz = -32 + Math.sin(ang) * rad;
+    const sy = feTerrainHeight(sx, sz) + (i < 160 ? rng.range(0.8, 17.5) : rng.range(6.0, 21.0));
+    const c = i % 5 === 0 ? FE_PAL.glowGold : i % 6 === 0 ? FE_PAL.glowMagenta : i % 2 === 0 ? FE_PAL.glowPearl : FE_PAL.glowCyan;
+    pushSpore(sx, sy, sz, c, rng.range(0.75, 1.65));
+  }
+
+  // Pocket B: Sapphire Brook Hovering Firefly Mist (220 motes clinging low over water & lilies)
+  for (let i = 0; i < 220; i++) {
+    const sz = rng.range(-16, 15);
+    const sx = brookCenterX(sz) + rng.range(-3.2, 3.2);
+    const sy = WATER_Y + rng.range(0.25, 1.85);
+    const c = i % 4 === 0 ? FE_PAL.glowGold : i % 2 === 0 ? FE_PAL.glowPearl : FE_PAL.glowCyan;
+    pushSpore(sx, sy, sz, c, rng.range(0.65, 1.35));
+  }
+
+  // Pocket C: Nordic Rune Stone Archway & Resonance Totem Magic Dust (160 motes)
+  for (let i = 0; i < 160; i++) {
+    const node = landmarks.runeNodes[i % landmarks.runeNodes.length];
+    const ang = rng() * Math.PI * 2;
+    const rad = node.isArch ? rng.range(0.4, 3.4) : rng.range(0.3, 1.9);
+    const sx = node.pos.x + Math.cos(ang) * rad;
+    const sz = node.pos.z + Math.sin(ang) * rad;
+    const sy = node.pos.y + rng.range(-1.1, 2.2);
+    pushSpore(sx, sy, sz, i % 3 === 0 ? FE_PAL.glowGold : FE_PAL.glowCyan, rng.range(0.65, 1.35));
+  }
+
+  // Pocket D: Bell-Flower & Glowing Shrub Pollen Halos (210 motes hovering directly above glowing flora!)
+  const glowingFlora = floraSpots.filter((f) => f.glowing);
+  for (let i = 0; i < 210 && glowingFlora.length > 0; i++) {
+    const fl = glowingFlora[i % glowingFlora.length];
+    const sx = fl.x + rng.range(-0.95, 0.95);
+    const sz = fl.z + rng.range(-0.95, 0.95);
+    const sy = fl.y + rng.range(0.4, 1.9);
+    pushSpore(sx, sy, sz, [fl.r, fl.g, fl.b], rng.range(0.55, 1.15));
+  }
+
+  // Pocket E: Silent Ones Watchpost Crimson Embers & Dark Ash (120 motes ONLY around crystal snare & sentinels)
+  for (let i = 0; i < 120; i++) {
+    const ang = rng() * Math.PI * 2;
+    const rad = rng.range(0.4, 5.8);
+    const sx = landmarks.sentinelCenter.x + Math.cos(ang) * rad;
+    const sz = landmarks.sentinelCenter.z + Math.sin(ang) * rad;
+    const sy = feTerrainHeight(sx, sz) + rng.range(0.3, 5.2);
+    pushSpore(sx, sy, sz, i % 3 === 0 ? FE_PAL.glowGold : FE_PAL.glowCrimson, rng.range(0.7, 1.4));
+  }
+
+  const SPORE_COUNT = sporePts.length;
   const sPos = new Float32Array(SPORE_COUNT * 3);
   const sCol = new Float32Array(SPORE_COUNT * 3);
   const sPhase = new Float32Array(SPORE_COUNT);
   const sSize = new Float32Array(SPORE_COUNT);
   for (let i = 0; i < SPORE_COUNT; i++) {
-    const nearTree = i < 380;
-    const sx = nearTree ? rng.range(-13, 13) : rng.range(-30, 30);
-    const sz = nearTree ? rng.range(-42, -19) : rng.range(-36, 30);
-    const sy = feTerrainHeight(sx, sz) + (nearTree ? rng.range(0.6, 20.0) : rng.range(0.4, 8.8));
+    const [sx, sy, sz, c, szVal] = sporePts[i];
     sPos[i * 3] = sx;
     sPos[i * 3 + 1] = sy;
     sPos[i * 3 + 2] = sz;
-    const c = i % 6 === 0 ? FE_PAL.glowGold : i % 5 === 0 ? FE_PAL.glowMagenta : i % 2 === 0 ? FE_PAL.glowPearl : FE_PAL.glowCyan;
     sCol[i * 3] = c[0];
     sCol[i * 3 + 1] = c[1];
     sCol[i * 3 + 2] = c[2];
     sPhase[i] = rng();
-    sSize[i] = rng.range(0.7, 1.75);
+    sSize[i] = szVal;
   }
   const sporeGeo = new THREE.BufferGeometry();
   sporeGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
@@ -549,6 +603,18 @@ export function createFeLevel(ctx: GameContext): FeLevelModule {
   );
   worldGroup.add(interactions.group);
 
+  // 10. Ambient Origami Wildlife (14 Brook Dragonflies, 12 Luminous Moths, 8 Underwater Spirit Fish)
+  const mothAnchors: THREE.Vector3[] = [
+    landmarks.archPos.clone().add(new THREE.Vector3(0, 1.4, 0)),
+    new THREE.Vector3(-2.6, feTerrainHeight(-2.6, 21.0), 21.0),
+    new THREE.Vector3(2.8, feTerrainHeight(2.8, 19.5), 19.5),
+    new THREE.Vector3(2.2, feTerrainHeight(2.2, 10.6), 10.6),
+    new THREE.Vector3(-2.4, feTerrainHeight(-2.4, 11.4), 11.4),
+    new THREE.Vector3(0, feTerrainHeight(0, -27) + 1.5, -27),
+  ];
+  const wildlife = buildFeWildlife(ctx, mats, mothAnchors);
+  worldGroup.add(wildlife.group);
+
   const playerStartPos = new THREE.Vector3(0, feTerrainHeight(0, 25), 25);
   const zeroVel = new THREE.Vector3();
 
@@ -556,8 +622,10 @@ export function createFeLevel(ctx: GameContext): FeLevelModule {
     materials: mats,
     landmarks,
     interactions,
+    wildlife,
     triggerSing(origin: THREE.Vector3): void {
       interactions.triggerSing(origin);
+      wildlife.onSing(origin);
     },
     playerStart: { pos: playerStartPos, yaw: 0 },
     objectives: [],
@@ -583,6 +651,7 @@ export function createFeLevel(ctx: GameContext): FeLevelModule {
       const onGround = ctx.player?.onGround ?? true;
       landmarks.update(dt, t, pPos);
       interactions.update(dt, t, pPos, pVel, onGround);
+      wildlife.update(dt, t, pPos);
     },
   };
 }
