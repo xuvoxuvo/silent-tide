@@ -1,12 +1,13 @@
-# AGENTS.md — Vein Breaker
+# AGENTS.md — Breakwater-09 / Saltline Engine
 
 > 本项目的一页契约。任何 AI 会话开始前必须先读本文件。
-> 当前状态：**阶段二 S1 垂直切片完成 & 双游戏可切换挂载完成（默认启动 `veinBreakerGame`；`?game=saltline` 可验证 Saltline 零回归基线，全部 `typecheck / build / verify / verify:vb` 全过线）**。
+> 当前状态：**Breakwater-09（5 分钟暴雨潮汐巨坝高光切片）Wave 1 开发启动；`?game=saltline` 保持 Saltline 14 项零回归基线**。
 > 过去的 Rust/Bevy/Avian 实现已完整归档在分支 `archive/rust-bevy` 与标签 `backup/rust-bevy-final`。
 
 ## 1. 项目定位
 
-第一人称射击采矿 Roguelite（WebGL2 网页版）：在坍塌矿脉里用电磁凿岩枪打碎矿层、磁吸回收矿石，并在氧气耗尽前决定"再挖一块还是撤离"。
+5 分钟雨夜电影感战术 FPS 切片（WebGL2 网页版）：[docs/design/breakwater-09.md](docs/design/breakwater-09.md)。
+台风夜登上失控潮汐巨坝 **09 号断潮站（Breakwater-09）**，从暴雨反光混凝土坝面杀入暖光涡轮中控厅，对抗把活人判定为“渗漏点”的水工机甲，揭开真相并在 45 秒倒计时内突围撤离。
 
 - **架构迁移与拆分总计划：[docs/web-migration-plan.md](docs/web-migration-plan.md)**（优先阅读）
 - 制作路线图与内容预算：[docs/roadmap.md](docs/roadmap.md)
@@ -39,7 +40,7 @@ npm run dev          # Vite 本地开发服务器
 npm run typecheck    # Strict TypeScript 类型检查（allowJs: false）
 npm run build        # 生产构建到 dist/（Vite 打包产物，用于预览与静态托管，不提交 Git）
 npm run verify       # 运行 Saltline Playwright 13 项视觉基线与 E2E 检查（?game=saltline）
-npm run verify:vb    # 运行 Vein Breaker S1 无头渲染截图与破壁/三武器/音频冒烟测试
+npm run verify:bw    # 运行 Breakwater-09 无头渲染截图与双语/交互冒烟测试
 ```
 
 ## 4. 目标目录约定（引擎内核 vs 游戏业务 vs 独立 Shader 资产）
