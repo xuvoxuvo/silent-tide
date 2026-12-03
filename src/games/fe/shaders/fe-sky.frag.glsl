@@ -68,24 +68,34 @@ void main() {
   vec3 col = mix(horizCol, midSkyCol, smoothstep(0.0, 0.30, hPos));
   col = mix(col, zenithCol, smoothstep(0.22, 0.76, hPos));
 
-  // Multi-curtain animated Nordic Aurora Borealis (Ori cyan-pearl + jade + violet)
+  // Lively, visibly dancing multi-curtain Nordic Aurora Borealis (Ori cyan-pearl + jade + violet)
   if (d.y > 0.03) {
-    vec2 aUv = vec2(d.x / (d.y + 0.42), d.z / (d.y + 0.42));
-    float w1 = fbm(aUv * 1.35 + vec2(uTime * 0.035, -uTime * 0.02));
-    float w2 = fbm(aUv * 2.4 - vec2(uTime * 0.028, uTime * 0.018));
-    float curtainA = smoothstep(0.25, 0.96, sin(aUv.x * 2.4 + w1 * 4.8 + uTime * 0.16));
-    float curtainB = smoothstep(0.35, 0.98, sin(aUv.x * 3.8 - w2 * 3.9 - uTime * 0.11));
-    float rays = 0.62 + 0.38 * sin(aUv.x * 16.0 + w2 * 8.0);
-    float bandA = exp(-abs(hPos - 0.25) * 5.0) * smoothstep(0.05, 0.15, hPos);
-    float bandB = exp(-abs(hPos - 0.39) * 5.4) * smoothstep(0.10, 0.22, hPos);
+    vec2 aUv = vec2(d.x / (d.y + 0.40), d.z / (d.y + 0.40));
+    float w1 = fbm(aUv * 1.35 + vec2(uTime * 0.14, -uTime * 0.09));
+    float w2 = fbm(aUv * 2.4 - vec2(uTime * 0.11, uTime * 0.08));
+    // Sweeping horizontal curtain ripples + fast vertical shimmering light-ray waves
+    float waveA = sin(aUv.x * 2.5 + w1 * 5.2 + uTime * 0.58) * 0.65 + sin(aUv.x * 4.2 - uTime * 0.85) * 0.35;
+    float waveB = sin(aUv.x * 3.6 - w2 * 4.4 - uTime * 0.46) * 0.70 + cos(aUv.x * 2.1 + uTime * 0.62) * 0.30;
+    float curtainA = smoothstep(0.05, 0.92, waveA);
+    float curtainB = smoothstep(0.12, 0.94, waveB);
+    float shimmerA = 0.48 + 0.52 * sin(aUv.x * 13.5 - uTime * 2.3 + w2 * 7.0);
+    float shimmerB = 0.50 + 0.50 * cos(aUv.x * 10.0 + uTime * 1.85 - w1 * 5.5);
 
-    vec3 aurCyan = vec3(0.14, 0.92, 0.98);
-    vec3 aurJade = vec3(0.24, 0.96, 0.76);
-    vec3 aurViolet = vec3(0.62, 0.26, 0.98);
-    vec3 aCol1 = mix(aurCyan, aurJade, 0.45 + 0.45 * sin(aUv.x * 1.4 + uTime * 0.08));
-    vec3 aCol2 = mix(aurViolet, aurCyan, 0.5 + 0.5 * cos(aUv.x * 1.1));
-    float pulse = 1.0 + uSkyPulse * 0.75;
-    col += (aCol1 * curtainA * bandA * 0.68 + aCol2 * curtainB * bandB * 0.52) * rays * pulse;
+    // Gently undulating curtain altitude over time
+    float altA = 0.25 + 0.045 * sin(uTime * 0.42 + aUv.x * 1.2);
+    float altB = 0.40 + 0.05 * cos(uTime * 0.35 - aUv.x * 0.9);
+    float bandA = exp(-abs(hPos - altA) * 4.8) * smoothstep(0.04, 0.14, hPos);
+    float bandB = exp(-abs(hPos - altB) * 5.2) * smoothstep(0.09, 0.22, hPos);
+
+    vec3 aurCyan = vec3(0.14, 0.94, 1.02);
+    vec3 aurJade = vec3(0.22, 0.98, 0.72);
+    vec3 aurViolet = vec3(0.68, 0.24, 1.02);
+    float hueShift = 0.5 + 0.5 * sin(aUv.x * 1.5 + uTime * 0.48);
+    vec3 aCol1 = mix(aurCyan, aurJade, hueShift);
+    vec3 aCol2 = mix(aurViolet, aurCyan, 0.5 + 0.5 * cos(aUv.x * 1.2 - uTime * 0.38));
+    float breath = 0.82 + 0.28 * sin(uTime * 0.72 + aUv.x * 0.8);
+    float pulse = (1.0 + uSkyPulse * 0.85) * breath;
+    col += (aCol1 * curtainA * bandA * shimmerA * 0.82 + aCol2 * curtainB * bandB * shimmerB * 0.62) * pulse;
   }
 
   // Soft twilight horizon mist wisps

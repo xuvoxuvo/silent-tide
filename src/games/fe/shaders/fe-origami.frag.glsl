@@ -32,6 +32,30 @@ float hash31(vec3 p) {
   return fract((p.x + p.y) * p.z);
 }
 
+// 4x4 Bayer screen-space stipple dither threshold for smooth camera-proximity transparency
+float bayer4x4(vec2 fragCoord) {
+  vec2 c = mod(floor(fragCoord), 4.0);
+  int x = int(c.x);
+  int y = int(c.y);
+  int idx = y * 4 + x;
+  if (idx == 0) return 0.0 / 16.0;
+  if (idx == 1) return 8.0 / 16.0;
+  if (idx == 2) return 2.0 / 16.0;
+  if (idx == 3) return 10.0 / 16.0;
+  if (idx == 4) return 12.0 / 16.0;
+  if (idx == 5) return 4.0 / 16.0;
+  if (idx == 6) return 14.0 / 16.0;
+  if (idx == 7) return 6.0 / 16.0;
+  if (idx == 8) return 3.0 / 16.0;
+  if (idx == 9) return 11.0 / 16.0;
+  if (idx == 10) return 1.0 / 16.0;
+  if (idx == 11) return 9.0 / 16.0;
+  if (idx == 12) return 15.0 / 16.0;
+  if (idx == 13) return 7.0 / 16.0;
+  if (idx == 14) return 13.0 / 16.0;
+  return 5.0 / 16.0;
+}
+
 float unpackDepthRGBA(vec4 rgba) {
   return dot(rgba, vec4(0.99609375, 0.99609375 / 256.0, 0.99609375 / 65536.0, 1.0 / 16777216.0));
 }
@@ -60,6 +84,12 @@ void main() {
   vec3 viewDir = -V;
   vec3 moonDir = normalize(uMoonDir);
   float dist = length(cameraPosition - vWorldPos);
+
+  // Camera-proximity stipple dither fade for foliage/branches/props near lens (keeps ground underfoot solid)
+  if (dist < 1.55 && (vSway > 0.01 || vWorldPos.y > cameraPosition.y - 1.15)) {
+    float nearVis = smoothstep(0.32, 1.50, dist);
+    if (nearVis <= bayer4x4(gl_FragCoord.xy)) discard;
+  }
 
   float grain = (hash31(floor(vWorldPos * 14.0)) - 0.5) * 0.04;
   vec3 baseCol = max(vColor * (1.0 + grain), vec3(0.006));

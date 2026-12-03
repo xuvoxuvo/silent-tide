@@ -225,8 +225,6 @@ export function createFeInteractions(
   let wasOnGround = true;
   let peakFallVel = 0;
   let inWaterSmooth = 0;
-  let waterWakeTimer = 0;
-  let ambientDropTimer = 1.8;
   let shedCooldown = 0;
   let brushAudioCooldown = 0;
   let threatSmooth = 0;
@@ -395,8 +393,10 @@ export function createFeInteractions(
       onGround: boolean,
     ): void {
       const surface = detectSurface(playerPos);
-      const inWaterTarget = surface === 'water' ? 1 : 0;
-      inWaterSmooth += (inWaterTarget - inWaterSmooth) * Math.min(1, dt * 8);
+      const speedH = Math.hypot(playerVel.x, playerVel.z);
+      // Wake strictly tied to movement speed: standing still in the brook leaves water calm!
+      const inWaterTarget = surface === 'water' && speedH > 0.22 ? Math.min(1, speedH / 2.2) : 0;
+      inWaterSmooth += (inWaterTarget - inWaterSmooth) * Math.min(1, dt * 6);
       mats.setPlayerState(playerPos, playerVel, inWaterSmooth);
 
       const moveDist = Math.hypot(playerPos.x - prevPos.x, playerPos.z - prevPos.z);
@@ -425,27 +425,8 @@ export function createFeInteractions(
         }
       }
 
-      // Gentle standing wading ripples when idling inside the brook
-      if (surface === 'water') {
-        waterWakeTimer -= dt;
-        if (waterWakeTimer <= 0) {
-          waterWakeTimer = 0.72;
-          mats.addRipple(playerPos.x + (Math.random() - 0.5) * 0.2, playerPos.z + (Math.random() - 0.5) * 0.2, 0.78);
-        }
-      }
-
-      // Subtle ambient brook water-drop ripples
-      ambientDropTimer -= dt;
-      if (ambientDropTimer <= 0) {
-        ambientDropTimer = 1.9;
-        const rz = -12 + ((elapsed * 7.3) % 24);
-        const rx = brookCenterX(rz) + Math.sin(elapsed * 3.1) * 1.1;
-        mats.addRipple(rx, rz, 0.65);
-      }
-
       // Physical Flora Brush Detection: rustle SFX + crystalline dewdrop chime + pollen cloud!
       brushAudioCooldown = Math.max(0, brushAudioCooldown - dt);
-      const speedH = Math.hypot(playerVel.x, playerVel.z);
       for (let i = 0; i < floraSpots.length; i++) {
         const fl = floraSpots[i];
         if (fl.cooldown > 0) {
