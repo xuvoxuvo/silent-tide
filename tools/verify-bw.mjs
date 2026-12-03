@@ -55,11 +55,11 @@ const FONT_BLOCK = (route) => {
 };
 
 const BW_SHOTS = [
-  { name: 'bw-01-title', query: '?seed=4207&dt=0.016667&noaudio=1&q=test', locale: 'zh-CN' },
-  { name: 'bw-02-deck', query: '?shot=1&seed=4207&dt=0.016667&noaudio=1&q=test&cam=0,2.2,24,0,2.4,-10', locale: 'zh-CN' },
-  { name: 'bw-03-turbine', query: '?shot=1&seed=4207&dt=0.016667&noaudio=1&q=test&cam=5.5,3.6,-2,-10,2.5,-4', locale: 'zh-CN' },
-  { name: 'bw-04-pier', query: '?shot=1&seed=4207&dt=0.016667&noaudio=1&q=test&cam=3,2.6,-14,0,1.2,-35', locale: 'zh-CN' },
-  { name: 'bw-05-props', query: '?show=props&seed=4207&dt=0.016667&noaudio=1&q=test', locale: 'zh-CN' },
+  { name: 'bw-01-title', query: '?game=breakwater&seed=4207&dt=0.016667&noaudio=1&q=test', locale: 'zh-CN' },
+  { name: 'bw-02-deck', query: '?game=breakwater&shot=1&seed=4207&dt=0.016667&noaudio=1&q=test&cam=0,2.2,24,0,2.4,-10', locale: 'zh-CN' },
+  { name: 'bw-03-turbine', query: '?game=breakwater&shot=1&seed=4207&dt=0.016667&noaudio=1&q=test&cam=5.5,3.6,-2,-10,2.5,-4', locale: 'zh-CN' },
+  { name: 'bw-04-pier', query: '?game=breakwater&shot=1&seed=4207&dt=0.016667&noaudio=1&q=test&cam=3,2.6,-14,0,1.2,-35', locale: 'zh-CN' },
+  { name: 'bw-05-props', query: '?game=breakwater&show=props&seed=4207&dt=0.016667&noaudio=1&q=test', locale: 'zh-CN' },
 ];
 
 async function captureShot(browser, baseUrl, shot) {
@@ -94,7 +94,7 @@ async function runBwChecks(browser, baseUrl) {
   const errsZh = [];
   await pZh.route('**/*', FONT_BLOCK);
   pZh.on('pageerror', (e) => errsZh.push(e.message));
-  await pZh.goto(`${baseUrl}/?seed=4207&q=test`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await pZh.goto(`${baseUrl}/?game=breakwater&seed=4207&q=test`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await pZh.waitForFunction(() => window.__ready === true && document.querySelector('#boot')?.hidden === true, null, { timeout: 60000 });
   const zhTitle = await pZh.evaluate(() => ({
     lang: document.documentElement.lang,
@@ -115,7 +115,7 @@ async function runBwChecks(browser, baseUrl) {
   const errsEn = [];
   await pEn.route('**/*', FONT_BLOCK);
   pEn.on('pageerror', (e) => errsEn.push(e.message));
-  await pEn.goto(`${baseUrl}/?seed=4207&q=test&noaudio=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await pEn.goto(`${baseUrl}/?game=breakwater&seed=4207&q=test&noaudio=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await pEn.waitForFunction(() => window.__ready === true && document.querySelector('#boot')?.hidden === true, null, { timeout: 60000 });
   const enTitle = await pEn.evaluate(() => ({
     lang: document.documentElement.lang,

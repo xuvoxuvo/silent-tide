@@ -10,7 +10,8 @@
     "preview": "vite preview --port 8732",
     "baseline": "node tools/verify-visual.mjs --baseline",
     "verify": "node tools/verify-visual.mjs",
-    "verify:bw": "node tools/verify-bw.mjs"
+    "verify:bw": "node tools/verify-bw.mjs",
+    "verify:fe": "node tools/verify-fe.mjs"
   },
   "dependencies": {
     "three": "0.180.0"
