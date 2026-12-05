@@ -1,28 +1,29 @@
-# AGENTS.md — LUMENWOOD · 萤林 / Saltline Engine
+# AGENTS.md — 《The Fish · 黄金之钟》 / LUMENWOOD WebGL2 Engine
 
 > 本项目的一页契约。任何 AI 会话开始前必须先读本文件。
-> 当前状态：**`LUMENWOOD · 萤林`（`src/games/fe/`，《Ori × Fe》风格北欧荧光折纸林，默认入口）已达 80 分视觉与交互基准线，准备进入正式玩法内容制作；`?game=saltline` 与 `?game=breakwater` 保持完整保留**。
+> 当前状态：**基于 80 分《Ori × Fe》荧光折纸林视觉与交互底座（`src/games/fe/`），正式立项第一人称叙事解谜游戏《The Fish · 黄金之钟》——8 章关卡蓝图、3D 低模开源生态调研与 GitHub Pages 文档站均已落成，准备启动 M0（序章·梦）可玩原型；`?game=saltline` 与 `?game=breakwater` 保持完整保留**。
 > 过去的 Rust/Bevy/Avian 实现已完整归档在分支 `archive/rust-bevy` 与标签 `backup/rust-bevy-final`。
 
 ## 1. 项目定位
 
-基于可复用 WebGL2 HDR 通用引擎（`src/engine/`），打造 **《Ori × Fe》风格北欧荧光折纸林（`LUMENWOOD · 萤林`，`src/games/fe/`）** 高完成度可玩体验。
+基于可复用 WebGL2 HDR 通用引擎（`src/engine/`），打造全程第一人称沉浸叙事解谜游戏 **《The Fish · 黄金之钟》**（核心命题：*“孤身行走在广袤的大地，遵循梦境的指示和内心的答案，在世纪之末敲响黄金之钟。”*）。
 
-- **当前美术复盘与 80→95 分完成度手册（优先阅读）：[docs/design/lumenwood-retrospective.md](docs/design/lumenwood-retrospective.md)**
+- **GitHub Pages 图文文档总站（可直接静态托管）**：[docs/index.html](docs/index.html)
+- **8 章完整关卡与叙事设计案（优先阅读）**：[docs/design/the-fish-level-design.md](docs/design/the-fish-level-design.md) / [HTML 图文版](docs/reports/the-fish-level-design.html)
+- **3D Low-Poly 三方库、CC0 资产与架构调研报告**：[docs/research/3d-ecosystem-report.md](docs/research/3d-ecosystem-report.md) / [HTML 交互版](docs/reports/3d-ecosystem-report.html)
+- **80→95 分《Ori × Fe》美术复盘与规范手册**：[docs/design/lumenwood-retrospective.md](docs/design/lumenwood-retrospective.md) / [HTML 实机画廊版](docs/reports/art-retrospective.html)
 - 设计变更日志：[docs/design/CHANGELOG.md](docs/design/CHANGELOG.md)
-- 架构迁移与拆分总计划：[docs/web-migration-plan.md](docs/web-migration-plan.md)
-- 过往探索归档：Breakwater-09（[docs/design/breakwater-09.md](docs/design/breakwater-09.md)）、Vein Breaker 愿景（[docs/design/00-vision.md](docs/design/00-vision.md)）
-- 参考拆解与视觉差距分析：[docs/research/saltline-teardown.md](docs/research/saltline-teardown.md)、[docs/research/visual-gap.md](docs/research/visual-gap.md)
+- 通用引擎架构说明：[docs/architecture.md](docs/architecture.md)
 - 技能库：[docs/skills.md](docs/skills.md)
 
 ## 1.1 核心开发原则
 
-1. **两阶段推进，不跳步**：
-   - **阶段一（保真拆分）**：在保持 100% 画面、手感、音频效果的前提下，将 `reference/saltline-fable-5.2/index.html` 拆分为 `Vite + Three.js r180` 模块化工程，每波拆解必须通过 Playwright 视觉对比门禁。
-   - **阶段二（Vein Breaker 改造）**：基于模块化工程落地矿洞氛围、可破坏矿脉、凿岩枪、氧气/背包/电梯闭环、局间升级与矿洞敌人，严格回溯 [00-vision.md](docs/design/00-vision.md) 三条支柱。
-2. **内容先行**：任何新增玩法系统先对表 `docs/design/` 文档与三条支柱（取矿即战斗 / 氧气决定故事 / 矿洞是叙述者）。
-3. **版本锁定**：Three.js 精确锁定 **`0.180.0`**（与参考包 `M2 = "180"` 一致），禁止擅自升级大版本，以免破坏 `ShaderChunk` 与 `onBeforeCompile` 补丁注入点。
-4. **合规边界**：`reference/` 仅作本地离线研究（已 gitignore，禁止提交到仓库）；阶段二必须 100% 替换为 Vein Breaker 原创内容，并在公开发布前完成底层模块洁净重写。
+1. **内容先行、顺序推进**：
+   - 严格按 8 章叙事弧线顺序制作（**序章·梦 → 第一章·起点 → 第二章·黑暗森林 → 第三章·断桥 → 第四章·沙海 → 第五章·山路 → 第六章·神庙 → 第七章·黄金钟**），先以 **M0 序章原型** 验证《艾迪芬奇的记忆》式第一人称 3D 浮空叙事与双核心交互（`轻唤·唤鱼` / `沉息·听鱼`）。
+2. **外部几何骨架 + 统一自定义着色器覆写**：
+   - 善用成熟三方库（`troika-three-text`、`simplex-noise`、`@dgreenheck/ez-tree`、`three-mesh-bvh`、`yuka`）与 CC0 资产包（KayKit / Quaternius / Kenney / Freesound CC0），通过 `stylizeLoadedMesh` 统一覆写《Ori × Fe》折纸荧光着色器，杜绝纯手搓低效与外部素材画风割裂。
+3. **版本锁定**：Three.js 精确锁定 **`0.180.0`**，禁止擅自升级大版本，以免破坏 `ShaderChunk` 与 `onBeforeCompile` 补丁注入点。
+4. **合规边界**：`reference/` 仅作本地离线研究（已 gitignore，禁止修改或提交）；对外发布资产严格优先选用 MIT / 100% CC0 授权资源。
 
 ## 2. 技术栈（目标）
 

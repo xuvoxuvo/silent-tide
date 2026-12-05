@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 关卡与叙事设计案 — 《The Fish · 黄金之钟》</title>
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body>
+  <header class="site-topbar">
+    <a class="topbar-brand" href="../index.html">
+      <span class="orb"></span>
+      <span>The Fish · 黄金之钟</span>
+      <span class="sub">/ 01 关卡与叙事设计</span>
+    </a>
+    <nav class="topbar-nav" aria-label="主导航">
+      <a href="../index.html">首页总览</a>
+      <a class="active" href="the-fish-level-design.html">01 关卡与叙事设计</a>
+      <a href="3d-ecosystem-report.html">02 3D 低模生态调研</a>
+      <a href="art-retrospective.html">03 美术复盘与规范</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-kicker">Report 01 · v1.0 Locked</div>
+        <div class="brand-title">关卡与叙事设计圣经</div>
+        <div class="brand-sub">全程第一人称 · 8 章顺序旅程</div>
+      </div>
+
+      <div class="nav-group-label">目录导航</div>
+      <nav class="toc">
+        <a href="#pillars"><span class="num">01</span>核心支柱与拍板共识</a>
+        <a href="#mechanics"><span class="num">02</span>双核心交互与鱼息节拍</a>
+        <a href="#pacing"><span class="num">03</span>8 章张力曲线与空间隐喻</a>
+        <a href="#metrics"><span class="num">04</span>玩家移动与物理度量</a>
+        <a href="#chapters-early"><span class="num">05</span>序章 — 第三章（启程与断桥）</a>
+        <a href="#chapters-late"><span class="num">06</span>第四章 — 第七章（沙海与黄金钟）</a>
+        <a href="#roadmap"><span class="num">07</span>顺序推进里程碑 M0→M3</a>
+      </nav>
+
+      <div class="sidebar-foot">
+        设计源：<a href="../design/the-fish-level-design.md">the-fish-level-design.md</a><br/>
+        点击任意配图可放大审阅原画与实机细节。
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="hero">
+        <div>
+          <div class="hero-badges">
+            <span class="badge gold">2018 原案 × 2026 WebGL2 重生</span>
+            <span class="badge cyan">艾迪芬奇式第一人称 3D 叙事</span>
+            <span class="badge amethyst">零臃肿 UI · 诗意留白</span>
+          </div>
+          <h1>《The Fish · 黄金之钟》<br/>8 章完整关卡与解谜设计案</h1>
+          <blockquote class="poetic-quote">
+            “当世界趋于毁灭，你会选择伸出援助之手吗？孤身行走在广袤的大地，遵循梦境的指示和内心的答案，在世纪之末敲响黄金之钟。”
+          </blockquote>
+          <p>
+            本案锁定全程第一人称沉浸体验，以 2018 年原案 8 章情绪骨架为线索，将《艾迪芬奇的记忆》的空间浮空诗句、平面镜真实倒影谜题与极简双交互编织为约 25–30 分钟的完整旅程。
+          </p>
+          <div class="hero-metrics cols-3">
+            <div class="metric">
+              <div class="val gold">25–30m</div>
+              <div class="lbl">完整 8 章预计时长</div>
+            </div>
+            <div class="metric">
+              <div class="val">2 键</div>
+              <div class="lbl">轻唤 + 沉息极简交互</div>
+            </div>
+            <div class="metric">
+              <div class="val">6.0 s</div>
+              <div class="lbl">大地巨鱼呼吸周期</div>
+            </div>
+          </div>
+        </div>
+        <figure class="hero-shot" data-zoom-src="../assets/concept-ch7-bell.jpg" data-zoom-cap="第七章·黄金钟 终局概念原画：雪峰黑曜钟楼、12米折纸黄金巨钟与破云苏醒的巨鱼尾鳍。">
+          <img src="../assets/concept-ch7-bell.jpg" alt="第七章黄金钟概念原画" />
+          <figcaption>终局意象：在世纪之末敲响黄金之钟（点击放大）</figcaption>
+        </figure>
+      </section>
+
+      <!-- 01 -->
+      <section class="chapter" id="pillars">
+        <div class="chapter-head">
+          <span class="chapter-num">01</span>
+          <h2>核心体验支柱与拍板共识</h2>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>全程第一人称沉浸（参考《艾迪芬奇的记忆》）</h3>
+            <p>全流程保持第一人称主观镜头，依靠视线构图、镜头呼吸与空间遮挡叙事。抛弃底部黑框对话框，使用 <code>troika-three-text</code> 将原案诗句直接锚定在林间小径、湖面薄雾与石柱缝隙间，走近浮现、读罢化作星尘消散。</p>
+          </div>
+          <div class="card">
+            <h3>诗意留白，不强行硬套“鱼”的隐喻</h3>
+            <p>“巨鱼”是宏大地貌与高光节点的底色（序章光鱼、断桥月影鱼脊、终局破云尾鳍），<strong>绝不在每个日常小物件上生硬贴鱼形符号</strong>。美术自由融合折纸切面（Origami）与风格化低模（Stylized Low-Poly）。</p>
+          </div>
+          <div class="card">
+            <h3>严格按章节顺序制作，边做边测</h3>
+            <p>按原案完整情绪弧线依次推进：<strong>序章·梦 → 第一章·起点 → 第二章·黑暗森林 → 第三章·断桥 → 第四章·沙海 → 第五章·山路 → 第六章·神庙 → 第七章·黄金钟</strong>，先完成序章原型验证核心手感。</p>
+          </div>
+          <div class="card">
+            <h3>“小小的思考”与零焦躁 HUD</h3>
+            <p>所有谜题遵循 <code>Introduce → Develop → Twist → Test</code> 教学循环，靠空间观察、听觉节拍与镜面倒影解开；无背包管理、无小地图箭头、无血条焦虑。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 -->
+      <section class="chapter" id="mechanics">
+        <div class="chapter-head">
+          <span class="chapter-num">02</span>
+          <h2>与“鱼”共生的双核心交互与世界节拍</h2>
+        </div>
+        <p class="lead">直接回应 2018 原案后记中“希望设计一种与鱼有关的新交互方式”的构想，同时 100% 复用引擎已验证的声波扩散、平面镜倒影与粒子系统。</p>
+
+        <div class="grid-2">
+          <div class="card">
+            <span class="badge cyan">短按 左键 / E</span>
+            <h3 style="margin-top:10px;">轻唤 · 唤鱼（Echo）</h3>
+            <p>释放一圈青金色声波，并唤出一条<strong>白色光鱼</strong>沿视线前方游出 <code>12m</code>。</p>
+            <ul>
+              <li><strong>玩法功能</strong>：唤醒休眠花苞与萤火、触发音石/风铃回唱、升起水面光石、驱动日晷航标。</li>
+              <li><strong>无 UI 导航</strong>：迷路时原地轻唤，光鱼会自然朝梦境方向游去数米再化星消散。</li>
+              <li><strong>叙事隐喻</strong>：“你”留在梦里的最后回响，替我照亮前路。</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <span class="badge amethyst">长按 右键 / Q</span>
+            <h3 style="margin-top:10px;">沉息 · 听鱼（Pulse）</h3>
+            <p>压低杂光，世界切入深靛蓝与银白脉络视角，聆听大地深处每 <code>6 秒</code> 一次的<strong>巨鱼心跳（咚……咚……）</strong>。</p>
+            <ul>
+              <li><strong>玩法功能</strong>：心跳亮起的 <code>2.5 秒</code> 内，显露肉眼不可见的隐形鱼脉（村落隐门、倒影桥骨、沙下鱼鳞道、神像灵影）。</li>
+              <li><strong>节拍同步</strong>：直观标示环境呼吸相位，帮助把握上升气流与起伏石板时机。</li>
+              <li><strong>叙事隐喻</strong>：外人眼中的“幻觉”，在我眼里是大地真实跳动的脉搏。</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout gold">
+          <strong>世界级被动机制 — 「鱼息节拍（Breath Cycle）」：</strong>
+          从第三章起，沉睡巨鱼缓慢的呼吸周期（吸气 <code>3s</code> / 屏息 <code>1.5s</code> / 呼气 <code>3s</code>）将直接驱动物理环境——湖面微涨落、沙海鳃裂喷出冰青上升热气流、绝壁鱼鳍石板起伏、神庙回声钟摆同步。
+        </div>
+      </section>
+
+      <!-- 03 -->
+      <section class="chapter" id="pacing">
+        <div class="chapter-head">
+          <span class="chapter-num">03</span>
+          <h2>8 章情绪张力曲线与巨鱼解剖空间映射</h2>
+        </div>
+        <p class="lead">整趟旅途采用“锯齿上升”情绪曲线：压迫后必给唯美喘息，技巧峰值后经神庙沉淀再冲向终局；8 章地貌也暗合从<strong>鱼尾</strong>走向<strong>额顶</strong>的宏大尺度。</p>
+
+        <div class="svg-box">
+          <svg viewBox="0 0 920 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="8章情绪张力与解谜强度曲线">
+            <defs>
+              <linearGradient id="curveStroke" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#38e8ff" />
+                <stop offset="45%" stop-color="#a855f7" />
+                <stop offset="75%" stop-color="#f59e0b" />
+                <stop offset="100%" stop-color="#f5c451" />
+              </linearGradient>
+              <linearGradient id="curveArea" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#38e8ff" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#060918" stop-opacity="0.02" />
+              </linearGradient>
+            </defs>
+            <!-- Grid lines -->
+            <g stroke="rgba(120,152,224,0.18)" stroke-width="1">
+              <line x1="64" y1="36" x2="884" y2="36" stroke-dasharray="4 4" />
+              <line x1="64" y1="86" x2="884" y2="86" stroke-dasharray="4 4" />
+              <line x1="64" y1="136" x2="884" y2="136" stroke-dasharray="4 4" />
+              <line x1="64" y1="186" x2="884" y2="186" stroke-dasharray="4 4" />
+              <line x1="64" y1="236" x2="884" y2="236" />
+            </g>
+            <!-- Y axis labels -->
+            <g fill="#7c92ba" font-family="ui-monospace,Consolas,monospace" font-size="11" text-anchor="end">
+              <text x="54" y="40">1.0</text>
+              <text x="54" y="90">0.75</text>
+              <text x="54" y="140">0.50</text>
+              <text x="54" y="190">0.25</text>
+              <text x="54" y="240">0.0</text>
+            </g>
+            <!-- Filled area -->
+            <path d="M 96 206 L 204 180 L 312 112 L 420 152 L 528 88 L 636 66 L 744 126 L 852 36 L 852 236 L 96 236 Z" fill="url(#curveArea)" />
+            <!-- Line -->
+            <path d="M 96 206 L 204 180 L 312 112 L 420 152 L 528 88 L 636 66 L 744 126 L 852 36" fill="none" stroke="url(#curveStroke)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+            <!-- Points & labels -->
+            <g font-family="system-ui,PingFang SC,sans-serif">
+              <!-- C0 -->
+              <circle cx="96" cy="206" r="6" fill="#38e8ff" stroke="#060918" stroke-width="2" />
+              <text x="96" y="194" fill="#9ff6ff" font-size="11" text-anchor="middle">0.15</text>
+              <text x="96" y="258" fill="#e8effc" font-size="12" font-weight="600" text-anchor="middle">0. 梦</text>
+              <text x="96" y="276" fill="#7c92ba" font-size="10.5" text-anchor="middle">心海浅湖</text>
+              <!-- C1 -->
+              <circle cx="204" cy="180" r="6" fill="#38e8ff" stroke="#060918" stroke-width="2" />
+              <text x="204" y="168" fill="#9ff6ff" font-size="11" text-anchor="middle">0.28</text>
+              <text x="204" y="258" fill="#e8effc" font-size="12" font-weight="600" text-anchor="middle">1. 起点</text>
+              <text x="204" y="276" fill="#7c92ba" font-size="10.5" text-anchor="middle">鱼尾村落</text>
+              <!-- C2 -->
+              <circle cx="312" cy="112" r="6" fill="#a855f7" stroke="#060918" stroke-width="2" />
+              <text x="312" y="100" fill="#dfb4ff" font-size="11" text-anchor="middle">0.62 首次压迫</text>
+              <text x="312" y="258" fill="#e8effc" font-size="12" font-weight="600" text-anchor="middle">2. 黑暗森林</text>
+              <text x="312" y="276" fill="#7c92ba" font-size="10.5" text-anchor="middle">暗淡背鳍林</text>
+              <!-- C3 -->
+              <circle cx="420" cy="152" r="6" fill="#38e8ff" stroke="#060918" stroke-width="2" />
+              <text x="420" y="140" fill="#9ff6ff" font-size="11" text-anchor="middle">0.42 唯美喘息</text>
+              <text x="420" y="258" fill="#e8effc" font-size="12" font-weight="600" text-anchor="middle">3. 断桥</text>
+              <text x="420" y="276" fill="#7c92ba" font-size="10.5" text-anchor="middle">脊骨月湖</text>
+              <!-- C4 -->
+              <circle cx="528" cy="88" r="6" fill="#f59e0b" stroke="#060918" stroke-width="2" />
+              <text x="528" y="76" fill="#fde08d" font-size="11" text-anchor="middle">0.74 色温反转</text>
+              <text x="528" y="258" fill="#e8effc" font-size="12" font-weight="600" text-anchor="middle">4. 沙海</text>
+              <text x="528" y="276" fill="#7c92ba" font-size="10.5" text-anchor="middle">鳞沙与鳃裂</text>
+              <!-- C5 -->
+              <circle cx="636" cy="66" r="6" fill="#fb7185" stroke="#060918" stroke-width="2" />
+              <text x="636" y="54" fill="#fda4af" font-size="11" text-anchor="middle">0.85 技巧峰值</text>
+              <text x="636" y="258" fill="#e8effc" font-size="12" font-weight="600" text-anchor="middle">5. 山路</text>
+              <text x="636" y="276" fill="#7c92ba" font-size="10.5" text-anchor="middle">隆起脊背</text>
+              <!-- C6 -->
+              <circle cx="744" cy="126" r="6" fill="#a855f7" stroke="#060918" stroke-width="2" />
+              <text x="744" y="114" fill="#dfb4ff" font-size="11" text-anchor="middle">0.55 情感沉淀</text>
+              <text x="744" y="258" fill="#e8effc" font-size="12" font-weight="600" text-anchor="middle">6. 神庙</text>
+              <text x="744" y="276" fill="#7c92ba" font-size="10.5" text-anchor="middle">颅骨穹顶</text>
+              <!-- C7 -->
+              <circle cx="852" cy="36" r="7.5" fill="#f5c451" stroke="#fff6d6" stroke-width="2" />
+              <text x="852" y="24" fill="#fde08d" font-size="11.5" font-weight="700" text-anchor="middle">1.0 终局释放</text>
+              <text x="852" y="258" fill="#fde08d" font-size="12" font-weight="700" text-anchor="middle">7. 黄金钟</text>
+              <text x="852" y="276" fill="#f5c451" font-size="10.5" text-anchor="middle">额顶悬崖</text>
+            </g>
+          </svg>
+          <div class="svg-caption">图 1：8 章情绪张力与空间解剖映射（锯齿上升，无连续疲劳高潮）</div>
+        </div>
+      </section>
+
+      <!-- 04 -->
+      <section class="chapter" id="metrics">
+        <div class="chapter-head">
+          <span class="chapter-num">04</span>
+          <h2>玩家移动与物理度量标准（对齐引擎实测参数）</h2>
+        </div>
+        <p class="lead">严格锁定 <code>src/engine/fps/player.ts</code>（<code>PLAYER_TUNE</code>）实测数据，确保所有断桥、台阶与气流跨度一眼可读且 100% 可通过。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>度量项</th>
+                <th>实测 / 锁定数值</th>
+                <th>关卡构建硬约束</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>行走 / 冲刺速度</strong></td>
+                <td><code>3.8 m/s</code> / <code>6.4 m/s</code></td>
+                <td>单章核心步行时长 <code>2.5–4.5 min</code>，步距克制但视野辽阔。</td>
+              </tr>
+              <tr>
+                <td><strong>跳跃顶点高度</strong></td>
+                <td><code>1.0 m</code>（安全台阶 <code>≤ 0.75 m</code>）</td>
+                <td>不可攀爬障碍强制 <code>≥ 1.6 m</code>，杜绝“看着能跳实则卡脚”。</td>
+              </tr>
+              <tr>
+                <td><strong>常规跳跃跨度</strong></td>
+                <td>走跳 <code>2.35 m</code> / 跑跳 <code>3.90 m</code></td>
+                <td>必经断口锁定 <code>SAFE_GAP = 2.2–2.6 m</code>；可选彩蛋 <code>HARD_GAP = 3.2 m</code>。</td>
+              </tr>
+              <tr>
+                <td><strong>鱼鳃气流滑翔跨度</strong></td>
+                <td><code>7.5–9.0 m</code>（第四、五章）</td>
+                <td>气流柱半径 <code>≥ 1.8 m</code>，起跳边缘加发光尘带提示。</td>
+              </tr>
+              <tr>
+                <td><strong>轻唤 / 听鱼距离</strong></td>
+                <td>共鸣 <code>16 m</code> / 显脉 <code>35 m</code></td>
+                <td>单组谜题机关间距控制在 <code>8–14 m</code>，单屏视野内可读。</td>
+              </tr>
+              <tr>
+                <td><strong>自动跨步高度</strong></td>
+                <td><code>0.42 m</code>（<code>STEP_HEIGHT</code>）</td>
+                <td>石阶、树根、倒木坡度每阶 <code>≤ 0.34 m</code>，丝滑无卡顿。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 05 -->
+      <section class="chapter" id="chapters-early">
+        <div class="chapter-head">
+          <span class="chapter-num">05</span>
+          <h2>前半程蓝图：序章·梦 → 第三章·断桥</h2>
+        </div>
+
+        <!-- C0 -->
+        <article class="chapter-card">
+          <div class="chapter-card-top">
+            <div class="chapter-card-title">
+              <span class="chapter-num">序章</span>
+              <h3>梦（Prologue: The Dream）</h3>
+            </div>
+            <div class="chapter-meta">
+              <span class="palette-dots" title="午夜靛蓝 / 冰青镜湖 / 银白灵树"><i style="background:#0a1130"></i><i style="background:#38e8ff"></i><i style="background:#eef7ff"></i></span>
+              <span class="badge cyan">教学：轻唤</span>
+              <span class="badge">2 min · 张力 0.15</span>
+            </div>
+          </div>
+          <blockquote class="poetic-quote">“我不知道是第几次做这样的梦，夜晚，星空，在森林中央。你会出现，告诉我，我该出发。”</blockquote>
+          <div class="chapter-card-grid">
+            <div class="beat-box">
+              <strong>第一人称流程与《艾迪芬奇》浮空叙事</strong>
+              <ul>
+                <li><strong>开场</strong>：镜头从极光星空缓缓下移至森林中央极浅明镜湖，原案三行诗以 3D 浮空微光沿湖岸浮现。</li>
+                <li><strong>踏石入湖（教学轻唤）</strong>：前方踏脚石中断，玩家轻唤（<code>左键</code>/<code>E</code>）唤出白色光鱼游入湖面，水底沉石依次浮起铺成通往 30m 银白巨树的石径。</li>
+                <li><strong>树下道别</strong>：走近树下由细小光鱼聚成的纯白身影，光鱼散开绕玩家旋转一圈，齐齐游向北方地平线隐约闪耀金光的尖峰。画面泛白转入第一章。</li>
+              </ul>
+            </div>
+            <figure class="gallery-item" data-zoom-src="../assets/fe-05-spirit-tree.png" data-zoom-cap="序章·梦 实机视觉基准：30米银青巨树、45串灯蔓与体积月光柱。">
+              <img src="../assets/fe-05-spirit-tree.png" alt="序章湖心巨树 WebGL2 实机" />
+              <figcaption><strong>实机美术基准复用</strong>直接基于现有 80 分 LUMENWOOD 湖心圣树演进。</figcaption>
+            </figure>
+          </div>
+        </article>
+
+        <!-- C1 -->
+        <article class="chapter-card">
+          <div class="chapter-card-top">
+            <div class="chapter-card-title">
+              <span class="chapter-num">第一章</span>
+              <h3>起点（Chapter 1: Departure）</h3>
+            </div>
+            <div class="chapter-meta">
+              <span class="palette-dots" title="冷灰晨雾 / 暗琥珀灯 / 银青鱼脉"><i style="background:#2e3a52"></i><i style="background:#a3743b"></i><i style="background:#9ff6ff"></i></span>
+              <span class="badge amethyst">教学：沉息·听鱼</span>
+              <span class="badge">3 min · 张力 0.28</span>
+            </div>
+          </div>
+          <blockquote class="poetic-quote">“我的朋友都说我病了，但是我知道我没病，他们才是真的病了。我决心要踏出旅途的第一步。”</blockquote>
+          <div class="chapter-card-grid full">
+            <div class="beat-box">
+              <strong>空间构图与核心谜题「听见别人听不见的门」</strong>
+              <ul>
+                <li><strong>无声对比</strong>：走出自家折纸木屋门廊，向静止低头的灰色村民轻唤无人回应，村民身侧飘出零碎 3D 浮空低语（<em>“别再说那条鱼了”“你只是太想她了”</em>）。</li>
+                <li><strong>沉息破局</strong>：村口正门被铁链封死。长按 <code>右键</code>/<code>Q</code> 切入沉息视角，低沉巨鱼心跳响起，三条发光银蓝脉络穿过后巷、古井与低矮屋檐，指向侧方被枯藤遮掩的古老石拱门。</li>
+                <li><strong>空间诗意</strong>：循脉络首次跨过 <code>2.2m</code> 断墙，在拱门前轻唤点亮符文踏出村外——在村人眼中，你只是翻过破旧围墙独自远行。</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- C2 -->
+        <article class="chapter-card">
+          <div class="chapter-card-top">
+            <div class="chapter-card-title">
+              <span class="chapter-num">第二章</span>
+              <h3>黑暗森林（Chapter 2: The Dark Forest）</h3>
+            </div>
+            <div class="chapter-meta">
+              <span class="palette-dots" title="黑曜靛蓝 / 浓紫暗雾 / 猩红独眼"><i style="background:#080c21"></i><i style="background:#371c5c"></i><i style="background:#f43f5e"></i></span>
+              <span class="badge cyan">发展：引萤 + 声东击西</span>
+              <span class="badge">4.5 min · 张力 0.62</span>
+            </div>
+          </div>
+          <blockquote class="poetic-quote">“和梦境中森林的不一样！这里的树木仿佛背后隐藏着危险，萤火虫也失去了光芒。”</blockquote>
+          <div class="chapter-card-grid">
+            <div class="beat-box">
+              <strong>三连渐进解谜（轻压迫、零血条焦躁）</strong>
+              <ul>
+                <li><strong>规则</strong>：林间巡逻着高挑红眼“寂静者”，被红光持续锁定 <code>2 秒</code> 会温柔退回最近点亮的萤火石坛。</li>
+                <li><strong>谜题 1 · 借萤渡暗</strong>：用 <code>沉息</code> 找到树洞后休眠的萤火簇，以 <code>轻唤</code> 唤起 <code>6m</code> 跟随光圈护送渡过倒木桥。</li>
+                <li><strong>谜题 2 · 声东击西</strong>：向侧面枯树空心风铃花发出 <code>轻唤</code>，引开守门寂静者红眼视线，贴着发光蕨丛潜行。</li>
+                <li><strong>谜题 3 · 破雾见湖</strong>：站上中心巨石一次轻唤连锁点亮 3 株花苞，惊起整林灵鸟冲散黑雾，豁然露出明月大湖！</li>
+              </ul>
+            </div>
+            <figure class="gallery-item" data-zoom-src="../assets/fe-04-silent-ones.png" data-zoom-cap="第二章·黑暗森林 实机原型：暗影寂静者哨站与猩红晶笼。">
+              <img src="../assets/fe-04-silent-ones.png" alt="第二章寂静者实机截图" />
+              <figcaption><strong>寂静者哨站（WebGL2 实机）</strong>已在现有森林内具备巡逻红眼与侵蚀红烬氛围。</figcaption>
+            </figure>
+          </div>
+        </article>
+
+        <!-- C3 -->
+        <article class="chapter-card">
+          <div class="chapter-card-top">
+            <div class="chapter-card-title">
+              <span class="chapter-num">第三章</span>
+              <h3>断桥（Chapter 3: The Broken Bridge）</h3>
+            </div>
+            <div class="chapter-meta">
+              <span class="palette-dots" title="夜蓝银月 / 黑曜镜湖 / 洁白断桥"><i style="background:#101c42"></i><i style="background:#050918"></i><i style="background:#e2f3ff"></i></span>
+              <span class="badge gold">反转：真实倒影 vs 现实残缺</span>
+              <span class="badge">4 min · 张力 0.42</span>
+            </div>
+          </div>
+          <blockquote class="poetic-quote">“真美啊，高悬的明月倒映在湖里。站在断桥的边缘，陷入了思考。这座桥是谁修建，为了什么修建的呢？”</blockquote>
+          <div class="chapter-card-grid">
+            <div class="beat-box">
+              <strong>100% 吃满平面镜 Pre-Pass 的全篇视觉高光章</strong>
+              <ul>
+                <li><strong>视觉奇迹</strong>：现实中白石拱桥断裂坍塌，但低头看平静黑曜湖面时，<strong>倒影里却映着一座完整无缺的发光鱼脊长桥</strong>。</li>
+                <li><strong>谜题 1 · 镜中寻径</strong>：长按 <code>沉息</code> 锁定湖面倒影中的隐藏桥柱位置，按 <code>轻唤</code> 让实景水面升起持续 <code>8 秒</code> 的发光水波踏石通过断口。</li>
+                <li><strong>谜题 2 · 平风见真</strong>：行至桥心突刮湖风震碎倒影，需绕至侧岛轻唤两座风琴石碑奏出安抚和弦，待湖水重归明镜，完整阶梯方才浮现。</li>
+                <li><strong>彩蛋</strong>：在断桥边眺望满月 <code>5 秒</code>，水中倒影会出现“你”并肩而立的剪影。</li>
+              </ul>
+            </div>
+            <figure class="gallery-item" data-zoom-src="../assets/concept-ch3-bridge.jpg" data-zoom-cap="第三章·断桥 概念原画：现实残桥与镜湖中发光完整鱼脊骨的完美对照。">
+              <img src="../assets/concept-ch3-bridge.jpg" alt="第三章断桥概念原画" />
+              <figcaption><strong>概念原画（点击放大）</strong>直接指导真实平面镜双场景渲染层实现。</figcaption>
+            </figure>
+          </div>
+        </article>
+      </section>
+
+      <!-- 06 -->
+      <section class="chapter" id="chapters-late">
+        <div class="chapter-head">
+          <span class="chapter-num">06</span>
+          <h2>后半程蓝图：第四章·沙海 → 第七章·黄金钟</h2>
+        </div>
+
+        <!-- C4 -->
+        <article class="chapter-card">
+          <div class="chapter-card-top">
+            <div class="chapter-card-title">
+              <span class="chapter-num">第四章</span>
+              <h3>沙海（Chapter 4: Sea of Sand）</h3>
+            </div>
+            <div class="chapter-meta">
+              <span class="palette-dots" title="暮金鳞沙 / 灼白雾霾 / 冰青鳃气"><i style="background:#d98a3c"></i><i style="background:#f5dfb8"></i><i style="background:#38e8ff"></i></span>
+              <span class="badge gold">色温反转：阴影接力 + 气流滑翔</span>
+              <span class="badge">4.5 min · 张力 0.74</span>
+            </div>
+          </div>
+          <blockquote class="poetic-quote">“炎热，感觉一切都要蒸发。心中开始放弃，想要折返逃离。但是却仿佛明白归途只有死亡一路。”</blockquote>
+          <div class="chapter-card-grid">
+            <div class="beat-box">
+              <strong>打破冷蓝夜色的震撼转折</strong>
+              <ul>
+                <li><strong>归途坍塌</strong>：走下沙崖后身后流沙封死退路；暴晒下屏幕边缘泛起灼白热浪，躲入黑石阴影或鱼鳃气流即可瞬间清凉。</li>
+                <li><strong>谜题 1 · 日晷阴影小径</strong>：轻唤校准 3 座可旋转黑石日晷，投射出狭长清凉阴影带与冰青定向光束，引导穿越风沙。</li>
+                <li><strong>谜题 2 · 鱼鳃上升气流</strong>：听准 <code>6 秒</code> 一次的呼吸节拍，在狭长裂谷喷出冰青气流的瞬间纵身跃起，滑翔越过 <code>8m</code> 流沙死谷抵达山脚。</li>
+              </ul>
+            </div>
+            <figure class="gallery-item" data-zoom-src="../assets/concept-ch4-sandsea.jpg" data-zoom-cap="第四章·沙海 概念原画：棱面鱼鳞沙丘、冷蓝石碑阴影与裂谷冰青鱼息气流。">
+              <img src="../assets/concept-ch4-sandsea.jpg" alt="第四章沙海概念原画" />
+              <figcaption><strong>概念原画（点击放大）</strong>暖金沙海与冰青鱼息形成极高辨识度对比。</figcaption>
+            </figure>
+          </div>
+        </article>
+
+        <!-- C5 -->
+        <article class="chapter-card">
+          <div class="chapter-card-top">
+            <div class="chapter-card-title">
+              <span class="chapter-num">第五章</span>
+              <h3>山路（Chapter 5: The Mountain Path）</h3>
+            </div>
+            <div class="chapter-meta">
+              <span class="palette-dots" title="凛冽钴蓝 / 雪白折纸岩 / 冷金斜阳"><i style="background:#1c3d7a"></i><i style="background:#e8f4ff"></i><i style="background:#f5c451"></i></span>
+              <span class="badge amethyst">综合考验：心跳阶梯 + 音阶风障</span>
+              <span class="badge">5 min · 张力 0.85</span>
+            </div>
+          </div>
+          <blockquote class="poetic-quote">“我明白，终点就要到了。我甚至看到了我站在山顶的样子。但是陡峭的山路，确实的挡在了我的面前。”</blockquote>
+          <div class="chapter-card-grid full">
+            <div class="beat-box">
+              <strong>全篇操作峰值与云海俯瞰奖励</strong>
+              <ul>
+                <li><strong>谜题 1 · 呼吸阶梯</strong>：4 块随巨鱼吸气升起、呼气降落的绝壁巨岩台交替错位，长按 <code>沉息</code> 踩准心跳鼓点逐级跃上（严格 <code>≤ SAFE_GAP 2.5m</code>）。</li>
+                <li><strong>谜题 2 · 风崖音阶开关</strong>：半山腰狂风推回玩家，按低→中→高顺序轻唤山壁 3 枚冰晶音叉，展开一道发光风障稳步冲过风口。</li>
+                <li><strong>高光喘息（Rest Before Climax）</strong>：穿过云层踏上观景台回望来路——森林、明月湖与沙海在云海之下赫然连成一条蜿蜒大地。</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- C6 -->
+        <article class="chapter-card">
+          <div class="chapter-card-top">
+            <div class="chapter-card-title">
+              <span class="chapter-num">第六章</span>
+              <h3>神庙（Chapter 6: The Temple）</h3>
+            </div>
+            <div class="chapter-meta">
+              <span class="palette-dots" title="肃穆深靛 / 丁达尔暖金 / 纯白灵影"><i style="background:#0d1433"></i><i style="background:#f5b841"></i><i style="background:#ffffff"></i></span>
+              <span class="badge cyan">情感沉淀：立体声回声捉迷藏</span>
+              <span class="badge">4 min · 张力 0.55</span>
+            </div>
+          </div>
+          <blockquote class="poetic-quote">“我越发的感觉到你的气息。但是我找不到你，巨大的神像背后，会是在和我玩躲猫猫的你吗？”</blockquote>
+          <div class="chapter-card-grid full">
+            <div class="beat-box">
+              <strong>零致命威胁、情感浓度最高的一章</strong>
+              <ul>
+                <li><strong>空间反差</strong>：踏入如巨鱼颅骨穹顶般空旷宏伟的石殿，暖金体积光柱斜洒在 18 米高的无面持铃折纸神像上，每步足音激起悠长卷积混响。</li>
+                <li><strong>3 次声光躲猫猫</strong>：每次 <code>轻唤</code>，某根巨柱后或神像掌心阴影便传来熟悉的清脆风铃回响并闪过白色衣角；循 3D 立体声方位与微弱足迹找到 3 处残影，化作金光解开神像胸前天梯大门。</li>
+                <li><strong>双关余韵</strong>：神像背后藏着的究竟是她的灵魂，还是空殿中自己声音的回响？</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- C7 -->
+        <article class="chapter-card">
+          <div class="chapter-card-top">
+            <div class="chapter-card-title">
+              <span class="chapter-num">第七章</span>
+              <h3>黄金钟（Chapter 7: The Golden Bell）</h3>
+            </div>
+            <div class="chapter-meta">
+              <span class="palette-dots" title="破晓靛夜 / 鎏金晨曦 / 冰青星尘"><i style="background:#070c24"></i><i style="background:#f5c451"></i><i style="background:#38e8ff"></i></span>
+              <span class="badge gold">终局仪式：蓄力敲钟 · 大地苏醒</span>
+              <span class="badge">2.5 min · 张力 1.0</span>
+            </div>
+          </div>
+          <blockquote class="poetic-quote">“那么，我终于到了。一切都将迎来结束，旅途也好，对你的追寻也好，我和其他人的生命也好。”</blockquote>
+          <div class="chapter-card-grid">
+            <div class="beat-box">
+              <strong>零解谜障碍，纯粹的仪式感与三连高潮演出</strong>
+              <ul>
+                <li><strong>最后长廊</strong>：独自走过孤峰悬崖桥，狂风渐歇，只剩脚步声与大地近乎停跳的最后几声低沉心跳。</li>
+                <li><strong>敲响黄金之钟</strong>：长按 <code>左键</code>/<code>E</code> 积蓄整趟旅途的全部回响再松开——金色冲击波横扫整张 3D 地图，依次点亮神庙、山路、沙海、明月湖与黑暗森林。</li>
+                <li><strong>破云苏醒与告别</strong>：远天云海交界处，庞大发光巨鱼尾鳍缓缓破云划过极光；漫天白光鱼在钟前最后一次聚成“你”微笑挥手的剪影，在破晓白光中浮现开篇之问。</li>
+              </ul>
+            </div>
+            <figure class="gallery-item" data-zoom-src="../assets/concept-ch7-bell.jpg" data-zoom-cap="第七章·黄金钟 终局高潮：金色声波、白光鱼流与破云巨鱼尾鳍。">
+              <img src="../assets/concept-ch7-bell.jpg" alt="第七章黄金钟概念原画" />
+              <figcaption><strong>终局视觉标杆</strong>全流程情绪收束与开放式余韵。</figcaption>
+            </figure>
+          </div>
+        </article>
+      </section>
+
+      <!-- 07 -->
+      <section class="chapter" id="roadmap">
+        <div class="chapter-head">
+          <span class="chapter-num">07</span>
+          <h2>严格按顺序推进的制作排期（M0 → M3）</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>里程碑</th>
+                <th>顺序章节</th>
+                <th>核心交付与技术验收重点</th>
+                <th>预计时长</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="badge cyan">M0 · 立即启动</span></td>
+                <td><strong>序章·梦（可测原型）</strong></td>
+                <td>接入 <code>troika-three-text</code> 实现《艾迪芬奇》式 3D 空间浮空诗句；验证 <code>轻唤</code>/<code>沉息</code> 手感、湖底沉石浮起、真实镜湖与无缝入章转场。</td>
+                <td><code>2–3 min</code></td>
+              </tr>
+              <tr>
+                <td><span class="badge gold">M1 · 启程三部曲</span></td>
+                <td><strong>第一章·起点 → 第二章·黑暗森林 → 第三章·断桥</strong></td>
+                <td>接入 <code>@dgreenheck/ez-tree</code> + KayKit/Quaternius CC0 模型覆写管线；落地村落隐脉、黑林引萤与<strong>明月湖真实倒影断桥</strong>。</td>
+                <td><code>+11 min</code></td>
+              </tr>
+              <tr>
+                <td><span class="badge amethyst">M2 · 荒原与攀登</span></td>
+                <td><strong>第四章·沙海 → 第五章·山路</strong></td>
+                <td>落地暮金鳞沙地形（<code>simplex-noise</code>）、日晷长影、鱼鳃上升气流滑翔与雪峰心跳呼吸阶梯（<code>three-mesh-bvh</code>）。</td>
+                <td><code>+9.5 min</code></td>
+              </tr>
+              <tr>
+                <td><span class="badge adopt">M3 · 圣殿与终局</span></td>
+                <td><strong>第六章·神庙 → 第七章·黄金钟</strong></td>
+                <td>落地 3D 空间回声躲猫猫、峰顶黄金巨钟冲击波、破云尾鳍终局演出，并全面换装 CC0 真实音频采样（竖琴/铜钟/风/水）。</td>
+                <td><code>+6.5 min</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        <span>《The Fish · 黄金之钟》· Report 01 关卡与叙事设计案</span>
+        <span><a href="../index.html">返回首页</a> · <a href="3d-ecosystem-report.html">下一篇：02 3D 低模生态调研 →</a></span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="图片放大预览">
+    <div class="lightbox-inner">
+      <img id="lightbox-img" alt="放大预览" />
+      <div class="lightbox-bar">
+        <span id="lightbox-cap"></span>
+        <button class="lightbox-close" id="lightbox-close" type="button">关闭 (ESC)</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/site.js"></script>
+</body>
+</html>

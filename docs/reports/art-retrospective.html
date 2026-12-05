@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03 美术复盘与 80→95 分规范 — 《The Fish · 黄金之钟》</title>
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body>
+  <header class="site-topbar">
+    <a class="topbar-brand" href="../index.html">
+      <span class="orb"></span>
+      <span>The Fish · 黄金之钟</span>
+      <span class="sub">/ 03 美术复盘与规范</span>
+    </a>
+    <nav class="topbar-nav" aria-label="主导航">
+      <a href="../index.html">首页总览</a>
+      <a href="the-fish-level-design.html">01 关卡与叙事设计</a>
+      <a href="3d-ecosystem-report.html">02 3D 低模生态调研</a>
+      <a class="active" href="art-retrospective.html">03 美术复盘与规范</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-kicker">Report 03 · 80→95 Craft</div>
+        <div class="brand-title">Ori × Fe 美术复盘</div>
+        <div class="brand-sub">经验教训 · 着色纪律 · 实机画廊</div>
+      </div>
+
+      <div class="nav-group-label">目录导航</div>
+      <nav class="toc">
+        <a href="#lessons"><span class="num">01</span>踩过的 4 个关键教训</a>
+        <a href="#palette"><span class="num">02</span>80 / 15 / 5 色彩与光影纪律</a>
+        <a href="#pillars"><span class="num">03</span>已验证的 5 项技术公式</a>
+        <a href="#gallery"><span class="num">04</span>5 机位 WebGL2 实机画廊</a>
+        <a href="#to95"><span class="num">05</span>80 → 95+ 分冲刺清单</a>
+      </nav>
+
+      <div class="sidebar-foot">
+        原始手册：<a href="../design/lumenwood-retrospective.md">lumenwood-retrospective.md</a><br/>
+        对应基线：<code>7da0bd2</code> → <code>84302d3</code> → <code>b579dff</code>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="hero">
+        <div>
+          <div class="hero-badges">
+            <span class="badge adopt">80 分基准线已达成</span>
+            <span class="badge cyan">4 层 26 类折纸生态</span>
+            <span class="badge gold">真实平面镜水体 + 4 活物层</span>
+          </div>
+          <h1>LUMENWOOD · 萤林<br/>阶段性经验教训与 80→95 分美学手册</h1>
+          <p>
+            记录我们如何避开“纯代码写实恐怖谷”，确立 <strong>《Ori》通透光感 × 《Fe》折纸切面</strong> 的视觉基因，并通过真实平面镜倒影、场景锚定粒子、弹性触觉与 Bayer 近镜半透，把 60 分静态雕塑展台进化为 80 分活森林。
+          </p>
+          <div class="hero-metrics cols-3">
+            <div class="metric">
+              <div class="val">26 类</div>
+              <div class="lbl">4 层折纸生态道具</div>
+            </div>
+            <div class="metric">
+              <div class="val gold">45 只</div>
+              <div class="lbl">鸟/蜻蜓/蝶/鱼 4 层活物</div>
+            </div>
+            <div class="metric">
+              <div class="val">2.4 s</div>
+              <div class="lbl">立体声森林卷积混响</div>
+            </div>
+          </div>
+        </div>
+        <figure class="hero-shot" data-zoom-src="../assets/fe-01-title.png" data-zoom-cap="LUMENWOOD · 萤林 标题界面实机渲染：冷蓝月影与荧光折纸林构图。">
+          <img src="../assets/fe-01-title.png" alt="LUMENWOOD 标题界面实机" />
+          <figcaption>80 分实机入口画面（点击放大）</figcaption>
+        </figure>
+      </section>
+
+      <!-- 01 -->
+      <section class="chapter" id="lessons">
+        <div class="chapter-head">
+          <span class="chapter-num">01</span>
+          <h2>阶段性踩过的 4 个核心教训</h2>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <span class="badge skip">教训 1</span>
+            <h3 style="margin-top:8px;">绝不碰“写实贴图 + 简化几何”恐怖谷</h3>
+            <p>写实混凝土/湿沥青会让玩家本能寻找螺栓、管卡与锈迹，手工代码几何在 290 万面工业件面前立刻沦为毛坯白模。风格化项目必须做到<strong>几何语言与光照语言 100% 自洽</strong>，靠剪影、色板与通透感制胜。</p>
+          </div>
+
+          <div class="card">
+            <span class="badge gold">教训 2</span>
+            <h3 style="margin-top:8px;">生图概念画用于补“道具层级”，绝不盲从厚重油画色</h3>
+            <p>概念图精准揭示了缺少中景叙事件（倒木桥、符文石拱门、芦苇香蒲、垂铃花、羽状蕨）的短板，但厚重油画松绿反而破坏空灵冷光韵味。我们取其骨架，坚持 Ori 通透冷光。</p>
+          </div>
+
+          <div class="card">
+            <span class="badge cyan">教训 3</span>
+            <h3 style="margin-top:8px;">60→80 分的分水岭是“真实反馈与活物”</h3>
+            <p>宁可少堆 100 棵重复松树，也要做透真实镜面倒影、移动触发水波、发光苔藓足迹、弹性拨草与触碰微光、场景绑定粒子区与惊散的溪畔蜻蜓/游鱼。</p>
+          </div>
+
+          <div class="card">
+            <span class="badge amethyst">教训 4</span>
+            <h3 style="margin-top:8px;">实机走查根治的 4 个着色器边界坑</h3>
+            <ul>
+              <li><strong>平地掠射 Fresnel 发灰</strong>：用 <code>flatMask</code> 衰减水平面法线边缘光。</li>
+              <li><strong>静止起波 &amp; 岸边抽搐</strong>：<code>uInWater</code> 绑定实际移速，波纹用 <code>edgeDamp</code> 贴岸归零。</li>
+              <li><strong>近镜穿模生硬</strong>：距离 <code>&lt; 1.5m</code> 启用 <strong>4×4 Bayer 斑点半透</strong>。</li>
+              <li><strong>极光显静态</strong>：叠加较快波浪漂移、扫动竖向光柱与色相呼吸。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 -->
+      <section class="chapter" id="palette">
+        <div class="chapter-head">
+          <span class="chapter-num">02</span>
+          <h2>80 / 15 / 5 色彩与 HDR 光影纪律</h2>
+        </div>
+        <p class="lead">大面积克制的冷夜基底让 5% 的焦点光源（圣树、黄金钟、垂铃花、红眼）自然驱动引擎 6-Mip Karis Bloom 与 ACES 色调映射，杜绝五颜六色光污染。</p>
+
+        <div class="swatch-bar" role="img" aria-label="80% 静谧夜蓝基底，15% 空灵透光层，5% 焦点高光">
+          <div class="swatch-seg" style="width:80%; background:linear-gradient(90deg,#060b24,#131e4a); color:#b9c9e8;">80% 静谧夜蓝 / 午夜靛紫基底</div>
+          <div class="swatch-seg" style="width:15%; background:linear-gradient(90deg,#1a6b9a,#38e8ff); color:#04111d;">15% 透光</div>
+          <div class="swatch-seg" style="width:5%; background:linear-gradient(90deg,#f5c451,#f43f5e); color:#1a0a06;">5%</div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <h3>80% 静谧基底</h3>
+            <p>深邃夜蓝、午夜靛紫、冷灰蓝月影构成呼吸空间，让眼睛舒适沉浸。</p>
+          </div>
+          <div class="card">
+            <h3>15% 空灵透光层</h3>
+            <p>《Ori》逆光次表面透射（<code>Backlit Translucency</code>）、月光树影与蓝宝石镜面水体。</p>
+          </div>
+          <div class="card">
+            <h3>5% 焦点高光</h3>
+            <p>银白×冰青圣树、鎏金黄金钟、少量洋红垂铃花、寂静者猩红独眼，精准牵引第一人称视线。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 -->
+      <section class="chapter" id="pillars">
+        <div class="chapter-head">
+          <span class="chapter-num">03</span>
+          <h2>已沉淀的 5 项核心技术公式</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>技术支柱</th>
+                <th>核心实现要点</th>
+                <th>对应模块</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>零改内核复用 3A 管线</strong></td>
+                <td>禁用灰雾（<code>volSteps = 0</code>），挂载自定义极光流星天穹；在折纸片元中直采 <code>sun.shadow.map</code> 4-tap 软投影。</td>
+                <td><code>src/games/fe/shaders/</code></td>
+              </tr>
+              <tr>
+                <td><strong>斜近裁剪面平面镜水体</strong></td>
+                <td>通过 <code>ctx.render.addPrePass</code> 渲染镜像倒影，圣树、符文拱门、倒木桥与极光实时映入水中（第三章断桥直接复用）。</td>
+                <td><code>src/games/fe/level/fe-world.ts</code></td>
+              </tr>
+              <tr>
+                <td><strong>4 层 26 类折纸生态库</strong></td>
+                <td>叙事大件（圣树/倒木桥/符文拱门/晶笼）+ 差异树形 + 林下微生态（蕨/芦苇/垂铃花/睡莲）+ 地表微碎物。</td>
+                <td><code>src/games/fe/props/fe-props-lib.ts</code></td>
+              </tr>
+              <tr>
+                <td><strong>场景锚定粒子 + 4 层活物</strong></td>
+                <td>5 个生态粒子区（有密有疏）+ 11 灵鸟 + 14 溪畔四翼蜻蜓 + 12 花间灵蝶 + 8 惊逃溪鱼。</td>
+                <td><code>src/games/fe/level/fe-wildlife.ts</code></td>
+              </tr>
+              <tr>
+                <td><strong>顶点属性零 GC 交互</strong></td>
+                <td><code>OrigamiMeshBuilder</code> 统一输出逐面法线 + <code>aColor</code> + <code>aSway</code>，GPU 端承载拨草、发光足迹、12 组水波与声波扩散。</td>
+                <td><code>src/games/fe/props/fe-origami.ts</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 04 -->
+      <section class="chapter" id="gallery">
+        <div class="chapter-head">
+          <span class="chapter-num">04</span>
+          <h2>5 机位 WebGL2 实时渲染验收画廊</h2>
+        </div>
+        <p class="lead">全部由 <code>npm run verify:fe</code> 在无头 Chrome WebGL2 实时渲染捕获（<code>window.__errors.length === 0</code>），点击任意截图可全屏检查细节。</p>
+
+        <div class="gallery-grid cols-3">
+          <figure class="gallery-item" data-zoom-src="../assets/fe-01-title.png" data-zoom-cap="机位 01 · 标题入口构图：极光天穹、灵月与萤林远景。">
+            <img src="../assets/fe-01-title.png" alt="实机 01 标题" />
+            <figcaption><strong>01 · 标题入口</strong>极光与灵月主构图</figcaption>
+          </figure>
+          <figure class="gallery-item" data-zoom-src="../assets/fe-02-valley-hero.png" data-zoom-cap="机位 02 · 萤林主谷地：溪流平面镜倒影、倒木桥与多层次折纸松林。">
+            <img src="../assets/fe-02-valley-hero.png" alt="实机 02 主谷地" />
+            <figcaption><strong>02 · 主谷地与明镜溪流</strong>实时镜面倒影 + 4-tap 月影</figcaption>
+          </figure>
+          <figure class="gallery-item" data-zoom-src="../assets/fe-03-flora-closeup.png" data-zoom-cap="机位 03 · 林下微生态近景：垂铃花、羽状蕨、芦苇与 Bayer 近镜半透。">
+            <img src="../assets/fe-03-flora-closeup.png" alt="实机 03 植被近景" />
+            <figcaption><strong>03 · 林下微生态近景</strong>拨草触碰微光 + 溪畔蜻蜓</figcaption>
+          </figure>
+          <figure class="gallery-item" data-zoom-src="../assets/fe-04-silent-ones.png" data-zoom-cap="机位 04 · 寂静者哨站与猩红晶笼：强对比压迫氛围基准。">
+            <img src="../assets/fe-04-silent-ones.png" alt="实机 04 寂静者哨站" />
+            <figcaption><strong>04 · 寂静者与侵蚀区</strong>第二章黑暗森林压迫基准</figcaption>
+          </figure>
+          <figure class="gallery-item" data-zoom-src="../assets/fe-05-spirit-tree.png" data-zoom-cap="机位 05 · 30 米银青灵树圣坛：45 串发光灯蔓、星尘流与体积月光柱。">
+            <img src="../assets/fe-05-spirit-tree.png" alt="实机 05 湖心圣树" />
+            <figcaption><strong>05 · 湖心银青圣树</strong>序章·梦 核心地标原型</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- 05 -->
+      <section class="chapter" id="to95">
+        <div class="chapter-head">
+          <span class="chapter-num">05</span>
+          <h2>从 80 分迈向 95+ 分完成度的 5 项发力点</h2>
+        </div>
+        <div class="callout gold">
+          <strong>最大单点提分项：</strong> 将纯过程合成音效升级为 <strong>Freesound / Kenney CC0 真实录音采样 + 现有 2.4s 立体声森林卷积混响</strong>（竖琴五声音阶、古铜钟、真实夜风与溪流脚步），听觉沉浸感将跃升一个量级。
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>1. 外部低模骨架 + 统一覆写升级几何</h3>
+            <p>借助 <code>ez-tree</code> 与 KayKit / Quaternius CC0 资产补齐古树枝干、村屋、石桥与神庙结构，让中近景细节跃升至商业独立游戏级别。</p>
+          </div>
+          <div class="card">
+            <h3>2. 多生态色温反差（8 章旅途）</h3>
+            <p>打破单一夜色：冷蓝梦湖 → 暗紫黑林 → 银月镜湖 → <strong>暮金沙海</strong> → 凛冽雪峰 → 暖金神庙 → 破晓黄金钟。</p>
+          </div>
+          <div class="card">
+            <h3>3. 环境本身就是“世界苏醒进度条”</h3>
+            <p>每解开一处封印或敲响回响，红雾退散、萤火回归、极光盛放、终局一钟点亮身后全部 7 个章节地貌。</p>
+          </div>
+          <div class="card">
+            <h3>4. 第一人称空间文字与触觉临场感</h3>
+            <p>结合 <code>troika-three-text</code> 浮空诗句、轻唤白色光鱼无 UI 导航、以及跳跃落地微沉与气流滑翔风速感。</p>
+          </div>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        <span>《The Fish · 黄金之钟》· Report 03 美术复盘与规范</span>
+        <span><a href="3d-ecosystem-report.html">← 上一篇：02 3D 生态调研</a> · <a href="../index.html">返回首页</a></span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="图片放大预览">
+    <div class="lightbox-inner">
+      <img id="lightbox-img" alt="放大预览" />
+      <div class="lightbox-bar">
+        <span id="lightbox-cap"></span>
+        <button class="lightbox-close" id="lightbox-close" type="button">关闭 (ESC)</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/site.js"></script>
+</body>
+</html>

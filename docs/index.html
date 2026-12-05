@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vein Breaker 技术架构与高完成度深度报告中心（GitHub Pages）</title>
+  <title>The Fish · 黄金之钟 — 设计圣经、技术生态与实机文档站</title>
   <link rel="stylesheet" href="assets/site.css" />
 </head>
 <body>
   <header class="site-topbar">
     <a class="topbar-brand" href="index.html">
-      <span class="dot"></span>
-      <span>Vein Breaker · 技术文档与架构报告</span>
+      <span class="orb"></span>
+      <span>The Fish · 黄金之钟</span>
+      <span class="sub">/ LUMENWOOD WebGL2</span>
     </a>
-    <nav class="topbar-nav">
-      <a class="active" href="index.html">报告首页</a>
-      <a href="reports/rendering-polish.html">01 渲染与完成度</a>
-      <a href="reports/procedural-assets.html">02 零资产模型与声音</a>
-      <a href="reports/engineering-qa.html">03 工程与 TS 决策 Q&amp;A</a>
-      <a href="reports/phase2-concepts.html">04 阶段二概念与选型</a>
+    <nav class="topbar-nav" aria-label="主导航">
+      <a class="active" href="index.html">首页总览</a>
+      <a href="reports/the-fish-level-design.html">01 关卡与叙事设计</a>
+      <a href="reports/3d-ecosystem-report.html">02 3D 低模生态调研</a>
+      <a href="reports/art-retrospective.html">03 美术复盘与规范</a>
     </nav>
   </header>
 
@@ -25,151 +25,187 @@
     <section class="hero">
       <div>
         <div class="hero-badges">
-          <span class="badge ok">GitHub Pages Ready (/docs)</span>
-          <span class="badge ok">Zero CDN · Offline Support</span>
-          <span class="badge hot">100% Strict TypeScript (allowJs: false)</span>
+          <span class="badge gold">第一人称沉浸叙事 × 诗意解谜</span>
+          <span class="badge cyan">Three.js r180 · WebGL2 HDR</span>
+          <span class="badge amethyst">Ori × Fe 折纸低模美学</span>
         </div>
-        <h1>从 1.5MB 零外部资产到主机级质感：<br />全栈 WebGL2 引擎解剖报告</h1>
+        <h1>《The Fish · 黄金之钟》<br/>设计圣经与技术文档站</h1>
+        <blockquote class="poetic-quote">
+          “当世界趋于毁灭，你会选择伸出援助之手吗？<br/>
+          孤身行走在广袤的大地，遵循梦境的指示和内心的答案，在世纪之末敲响黄金之钟。”
+        </blockquote>
         <p>
-          本静态站点沉淀了 Vein Breaker（阶段一 Saltline 内核保真拆分）的完整技术拆解。面向具备 <strong>OpenGL、Unity 或 Unreal 基础</strong> 的开发者，系统回答“画面如何做细腻”、“没看到 `.glb` / `.wav` / `.png` 资产时模型与声音如何生成”，以及“后续 TypeScript 迁移怎么拆最划算”。
+          基于 2018 年原案 8 章叙事骨架与已达标的 80 分 WebGL2 荧光折纸林引擎底座，融合《艾迪芬奇的记忆》全程第一人称 3D 浮空叙事、真实平面镜水体与现代低模开源生态管线。本站零外部 CDN 依赖，支持 GitHub Pages 直接托管与本地离线浏览。
         </p>
         <div class="hero-metrics">
           <div class="metric">
-            <div class="val">4 篇深度报告</div>
-            <div class="lbl">渲染 · 资产 · 工程 · 阶段二选型</div>
+            <div class="val gold">8 章</div>
+            <div class="lbl">顺序推进叙事蓝图</div>
           </div>
           <div class="metric">
-            <div class="val">11 实机 + 2 概念</div>
-            <div class="lbl">固定基准图 + AI 概念原画</div>
+            <div class="val">5 + 3</div>
+            <div class="lbl">WebGL2 实机 + 概念原画</div>
           </div>
           <div class="metric">
-            <div class="val">纯前端交互</div>
-            <div class="lbl">管线剖析 + 在线 DSP 试听</div>
+            <div class="val">20</div>
+            <div class="lbl">三方库与 CC0 资源评估</div>
+          </div>
+          <div class="metric">
+            <div class="val gold">80→95</div>
+            <div class="lbl">视觉与声景完成度路线</div>
           </div>
         </div>
       </div>
-      <figure class="hero-shot" data-zoom-src="assets/02-apron.png" data-zoom-cap="实机渲染主堆场视角 02-apron.png：无外部贴图与模型文件，仅靠代码构建湿沥青反射、波纹钢箱与 PCSS 软阴影">
-        <img src="assets/02-apron.png" alt="雨夜码头堆场实机渲染" />
-        <figcaption>实机基准帧 02-apron.png（点击任意截图可全屏放大）</figcaption>
+
+      <figure class="hero-shot" data-zoom-src="assets/fe-02-valley-hero.png" data-zoom-cap="LUMENWOOD · 萤林 80 分 WebGL2 实时渲染基准：平面镜倒影、实时月光投影、次表面逆光透射与动态极光。">
+        <img src="assets/fe-02-valley-hero.png" alt="LUMENWOOD WebGL2 实机萤林谷地" />
+        <figcaption>WebGL2 实时渲染底座（点击放大）· 序章与第二章美学基准</figcaption>
       </figure>
     </section>
 
-    <section class="chapter">
+    <section class="chapter" id="portals">
       <div class="chapter-head">
-        <span class="chapter-num">INDEX</span>
-        <h2>选择专题报告</h2>
+        <span class="chapter-num">PORTALS</span>
+        <h2>三份核心图文专题报告</h2>
       </div>
+      <p class="lead">围绕“写玩法代码前的两大前置准备”构建：完整 8 章关卡蓝图、3D 低模开源生态与架构调研、以及 80→95 分美术与交互经验复盘。</p>
+
       <div class="portal-grid">
-        <a class="portal-card" href="reports/rendering-polish.html">
-          <img class="portal-thumb" src="assets/show-render.png" alt="渲染管线展台" />
+        <a class="portal-card" href="reports/the-fish-level-design.html">
+          <img class="portal-thumb" src="assets/concept-ch3-bridge.jpg" alt="第三章断桥概念原画" />
           <div class="portal-body">
-            <div class="portal-kicker">Report 01 · Rendering &amp; Polish</div>
-            <h3>渲染管线与高完成度 8 大秘诀</h3>
-            <p>OpenGL / Unity / UE 概念对照表、交互式 11-Pass HDR 管线图解、水洼反射 / GPU PBR / PCSS 软阴影深度拆解与 10 张基准图鉴。</p>
-            <span class="portal-cta">进入报告 01 →</span>
+            <span class="portal-kicker">Report 01 · Level &amp; Narrative Bible</span>
+            <h3>8 章完整关卡与叙事设计案</h3>
+            <p>
+              含双核心交互（轻唤·唤鱼 / 沉息·听鱼）、《艾迪芬奇的记忆》式 3D 空间浮空诗句方案、8 章张力曲线图、玩家物理度量标准、逐章谜题拆解与严格按顺序推进的 M0→M3 里程碑。
+            </p>
+            <span class="portal-cta">阅读完整关卡设计报告 →</span>
           </div>
         </a>
 
-        <a class="portal-card" href="reports/procedural-assets.html">
-          <img class="portal-thumb" src="assets/show-weapon.png" alt="程序化武器展台" />
+        <a class="portal-card" href="reports/3d-ecosystem-report.html">
+          <img class="portal-thumb" src="assets/concept-ch4-sandsea.jpg" alt="第四章沙海概念原画" />
           <div class="portal-body">
-            <div class="portal-kicker">Report 02 · Zero-Asset Generation</div>
-            <h3>零资产揭秘：模型、骨骼与声音怎么生成的？</h3>
-            <p>逐层拆解 CAD 式 53k 面枪械生成、零外部骨骼的程序化蒙皮与 3-DOF 逆向运动学、GPU MRT 烘焙贴图、44.1kHz JS 声波合成引擎，附带实时可试听的纯 JS DSP 合成台。</p>
-            <span class="portal-cta">进入报告 02 →</span>
+            <span class="portal-kicker">Report 02 · 3D JS Ecosystem &amp; Assets</span>
+            <h3>WebGL2 低模三方库、CC0 资产与架构调研</h3>
+            <p>
+              系统盘点 <code>@dgreenheck/ez-tree</code>、<code>troika-three-text</code>、<code>three-mesh-bvh</code>、<code>yuka</code>、KayKit/Quaternius/Kenney CC0 资产、Meshopt 压缩与“外部骨架 + 统一 Ori×Fe 着色器覆写”架构。
+            </p>
+            <span class="portal-cta">进入交互式生态库调研报告 →</span>
           </div>
         </a>
 
-        <a class="portal-card" href="reports/engineering-qa.html">
-          <img class="portal-thumb" src="assets/show-mats.png" alt="材质系统与工程对比" />
+        <a class="portal-card" href="reports/art-retrospective.html">
+          <img class="portal-thumb" src="assets/fe-05-spirit-tree.png" alt="LUMENWOOD 圣树与灵蝶实机" />
           <div class="portal-body">
-            <div class="portal-kicker">Report 03 · Architecture &amp; TS Migration</div>
-            <h3>工程 Q&amp;A：通用引擎与游戏解耦、GLSL 资产抽离与根结构治理</h3>
-            <p>总结架构重构成果：<code>src/engine/</code>（35 TS + 42 `.glsl`）与 <code>src/games/saltline/</code>（29 TS + 22 `.glsl`）单向分层解耦、<code>allowJs: false</code>、<code>dist/</code> 构建语义与外部目录整理。</p>
-            <span class="portal-cta">进入报告 03 →</span>
-          </div>
-        </a>
-
-        <a class="portal-card" href="reports/phase2-concepts.html">
-          <img class="portal-thumb" src="assets/concept-dir-a-openpit.jpg" alt="阶段二概念方向与交互破坏沙盘" />
-          <div class="portal-body">
-            <div class="portal-kicker">Report 04 · Phase 2 Design Lab</div>
-            <h3>阶段二概念与选型：AI 概念主视觉、矿山破坏沙盘与立项拍板</h3>
-            <p>3 套世界观方向对比（破壁双幕交互滑块）、5 类武器矿山差异化破坏实时 Canvas 沙盘、破坏触发流派与一键复制选型确认单。</p>
-            <span class="portal-cta">进入报告 04 →</span>
+            <span class="portal-kicker">Report 03 · 80→95 Visual Craft Guide</span>
+            <h3>Ori × Fe 折纸林美术复盘与 95 分规范</h3>
+            <p>
+              总结从 60 分静态展台跃升至 80 分活森林的 4 个核心教训（平地 Fresnel、岸边 Z-fighting、Bayer 近镜半透、极光动态）、80/15/5 色板纪律与 5 张实机验收画廊。
+            </p>
+            <span class="portal-cta">查看美术复盘与实机画廊 →</span>
           </div>
         </a>
       </div>
     </section>
 
-    <section class="chapter">
+    <section class="chapter" id="visual-preview">
       <div class="chapter-head">
-        <span class="chapter-num">Q&amp;A</span>
-        <h2>核心问题速查直达</h2>
+        <span class="chapter-num">KEYFRAMES</span>
+        <h2>关键章节概念原画与实机视觉锚点</h2>
       </div>
-      <div class="grid-2">
-        <div class="card">
-          <h3>❓ 问：通用引擎、具体游戏和 GLSL 着色器如何分层？</h3>
-          <p><strong>单向依赖 + 独立着色器（<code>allowJs: false</code>，0 个 `.js` 遗留）：</strong><code>src/engine/</code> 封装核心管线、物理/FPS/粒子/程序化算子与 DSP 音频运行时，严禁反向引用 <code>games/</code>；全部 <strong>64 个 GLSL 着色器</strong>已抽离为 <code>*.vert/*.frag/*.chunk.glsl</code>，<code>src/games/saltline/</code> 通过 <code>GameDefinition</code> 注入引擎，阶段二可直接新增 <code>games/vein-breaker/</code>。</p>
-          <p><a href="reports/engineering-qa.html#q-ts-migration">查看全模块引擎/游戏/Shader 对照表 →</a></p>
-        </div>
-        <div class="card">
-          <h3>❓ 问：仓库里没有 .glb 模型与 .wav 声音，它们从哪来？</h3>
-          <p>全部来自<strong>程序化几何算子 + GPU 着色器烘焙 + 离线 PCM 音频合成</strong>：道具/建筑靠倒角盒与波纹放样，枪械靠 2D Shape 挖孔拉伸与车削，敌人靠运行期构建 <code>Skeleton/IK</code>，声音靠 44.1kHz 时分片 DSP 滤波 + 模态共振器。</p>
-          <p><a href="reports/procedural-assets.html#sec-audio">试听纯代码合成声音与查看原理 →</a></p>
-        </div>
-        <div class="card">
-          <h3>❓ 问：为什么它画面能远超普通 WebGL Demo？</h3>
-          <p>高完成度不靠贴图数量，而靠“湿润感统一响应 + 天光/室内探针 PMREM + 倒角边缘高光 + PCSS 软阴影 + 9-Pass 电影后处理”。</p>
-          <p><a href="reports/rendering-polish.html#sec-secrets">查看 8 大质感秘诀 →</a></p>
-        </div>
-        <div class="card">
-          <h3>❓ 问：如何直接发布为 GitHub Pages 在线文档？</h3>
-          <p>本 <code>docs/</code> 目录已内置 <code>.nojekyll</code>、相对路径资源（<code>assets/site.css</code>、<code>assets/site.js</code>、11 张截图）与根目录 <code>docs/index.html</code>，在 GitHub 仓库 <strong>Settings → Pages</strong> 中选择 <code>main</code> 分支的 <code>/docs</code> 目录即可一键上线。</p>
-          <p><a href="reports/engineering-qa.html#q-gh-pages">查看部署说明 →</a></p>
-        </div>
+      <p class="lead">统一保持 <strong>Ori 通透光感 × Journey 辽阔寂寥 × Fe 折纸切面</strong> 的视觉语言，兼顾冷蓝星夜、暮金沙海与鎏金终局的情绪张力（点击任意画面可全屏放大）。</p>
+
+      <div class="gallery-grid">
+        <figure class="gallery-item" data-zoom-src="assets/concept-ch3-bridge.jpg" data-zoom-cap="第三章·断桥 概念原画：现实残缺的白石拱桥在黑曜镜湖中映出完整发光的鱼脊骨与满月倒影，完美呼应真实平面镜渲染能力。">
+          <img src="assets/concept-ch3-bridge.jpg" alt="第三章断桥概念原画" />
+          <figcaption>
+            <strong>第三章 · 断桥（概念原画）</strong>
+            现实坍塌、倒影完整——100% 发挥引擎实时平面镜 Pre-Pass 能力的视觉高光解谜章。
+          </figcaption>
+        </figure>
+
+        <figure class="gallery-item" data-zoom-src="assets/concept-ch4-sandsea.jpg" data-zoom-cap="第四章·沙海 概念原画：暮金棱面鳞沙、黑石日晷投射的冷凉阴影小径，以及沙海裂隙喷出的冰青色鱼息上升气流。">
+          <img src="assets/concept-ch4-sandsea.jpg" alt="第四章沙海概念原画" />
+          <figcaption>
+            <strong>第四章 · 沙海（概念原画）</strong>
+            首次打破冷蓝夜色：暮金鳞沙与灼热风浪间，循着日晷长影与冰青鱼息气流横渡死谷。
+          </figcaption>
+        </figure>
+
+        <figure class="gallery-item" data-zoom-src="assets/concept-ch7-bell.jpg" data-zoom-cap="第七章·黄金钟 概念原画：雪峰之巅黑曜金纹钟楼内的巨大折纸黄金钟，敲响瞬间金色声浪席卷大地、远天巨鱼尾鳍破云苏醒。">
+          <img src="assets/concept-ch7-bell.jpg" alt="第七章黄金钟概念原画" />
+          <figcaption>
+            <strong>第七章 · 黄金钟（终局概念原画）</strong>
+            孤峰额顶敲响黄金巨钟，漫天白光鱼与金色冲击波点亮一路走来的整片大地。
+          </figcaption>
+        </figure>
+
+        <figure class="gallery-item" data-zoom-src="assets/fe-03-flora-closeup.png" data-zoom-cap="WebGL2 实机近景：垂铃花、羽状蕨、发光芦苇与香蒲、溪底鹅卵石及靠近镜头的 Bayer 4×4 斑点半透。">
+          <img src="assets/fe-03-flora-closeup.png" alt="WebGL2 实机林下微生态近景" />
+          <figcaption>
+            <strong>林下微生态与触觉反馈（WebGL2 实机）</strong>
+            弹性拨草、触碰荧光、发光苔藓足迹与溪畔惊散的四翼蜻蜓已在引擎内实装验证。
+          </figcaption>
+        </figure>
       </div>
     </section>
 
-    <section class="chapter">
+    <section class="chapter" id="markdown-index">
       <div class="chapter-head">
-        <span class="chapter-num">DOCS</span>
-        <h2>其它工程 Markdown 文档索引</h2>
+        <span class="chapter-num">SOURCE DOCS</span>
+        <h2>仓库原始 Markdown 文档索引</h2>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>文档路径</th>
-              <th>定位与用途</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>docs/architecture.md</code></td>
-              <td>全局 <code>ctx</code> 依赖注入、<code>update()</code> 主循环时序与“改造速查地图”</td>
-            </tr>
-            <tr>
-              <td><code>docs/web-migration-plan.md</code></td>
-              <td>Saltline 21 模块拆解映射与阶段一 → 阶段二总体迁移计划书</td>
-            </tr>
-            <tr>
-              <td><code>docs/design/00-vision.md</code> &amp; <code>01-character.md</code></td>
-              <td>Vein Breaker 核心设计愿景（取矿即战斗 / 氧气决定故事 / 矿洞是叙述者）</td>
-            </tr>
-            <tr>
-              <td><code>docs/research/saltline-teardown.md</code></td>
-              <td>参考内核的常数参数、渲染顺序与音频总线笔记</td>
-            </tr>
-          </tbody>
-        </table>
+      <p class="lead">所有过时的 Vein Breaker / Breakwater-09 / Saltline 拆解文档已清理，仅保留当前项目活跃的设计、调研与架构源文档。</p>
+
+      <div class="doc-list">
+        <a class="doc-row" href="design/the-fish-level-design.md">
+          <span class="doc-path">docs/design/the-fish-level-design.md</span>
+          <strong>《The Fish · 黄金之钟》关卡与解谜设计案 (Markdown)</strong>
+          <span>8 章详细流程、核心双交互、玩家度量约束与 M0→M3 顺序排期。</span>
+        </a>
+
+        <a class="doc-row" href="research/3d-ecosystem-report.md">
+          <span class="doc-path">docs/research/3d-ecosystem-report.md</span>
+          <strong>3D Low-Poly 三方库、CC0 资产与架构调研报告 (Markdown)</strong>
+          <span>5 大类别生态库评估、混合渲染架构与 P0/P1/P2 ROI 引入清单。</span>
+        </a>
+
+        <a class="doc-row" href="design/lumenwood-retrospective.md">
+          <span class="doc-path">docs/design/lumenwood-retrospective.md</span>
+          <strong>LUMENWOOD 阶段性经验教训与 80→95 分手册 (Markdown)</strong>
+          <span>着色器踩坑清单、80/15/5 色彩纪律与 4 层 26 类折纸生态结构。</span>
+        </a>
+
+        <a class="doc-row" href="design/CHANGELOG.md">
+          <span class="doc-path">docs/design/CHANGELOG.md</span>
+          <strong>设计变更日志 (CHANGELOG)</strong>
+          <span>记录每次方向锁定、美术升级与关键机制决策的演进轨迹。</span>
+        </a>
+
+        <a class="doc-row" href="architecture.md">
+          <span class="doc-path">docs/architecture.md</span>
+          <strong>通用 WebGL2 HDR 引擎内核架构说明</strong>
+          <span><code>src/engine/</code> 渲染、物理、输入、音频与 <code>src/games/</code> 解耦契约。</span>
+        </a>
+
+        <a class="doc-row" href="skills.md">
+          <span class="doc-path">docs/skills.md</span>
+          <strong>项目开发技能库索引</strong>
+          <span>关卡设计、游戏手感、音频混音、UI/UX 与性能优化方法论参考。</span>
+        </a>
       </div>
     </section>
+
+    <footer class="site-footer">
+      <span>《The Fish · 黄金之钟》· WebGL2 HDR / Three.js 0.180.0 / Strict TypeScript</span>
+      <span>GitHub Pages Static Ready · Zero External CDN · Updated 2026-12-05</span>
+    </footer>
   </main>
 
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="图片放大预览">
     <div class="lightbox-inner">
-      <img id="lightbox-img" src="" alt="预览图片" />
+      <img id="lightbox-img" alt="放大预览" />
       <div class="lightbox-bar">
         <span id="lightbox-cap"></span>
         <button class="lightbox-close" id="lightbox-close" type="button">关闭 (ESC)</button>

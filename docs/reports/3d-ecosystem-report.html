@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02 WebGL2 3D 低模生态、CC0 资产与架构调研报告 — 《The Fish · 黄金之钟》</title>
+  <link rel="stylesheet" href="../assets/site.css" />
+</head>
+<body>
+  <header class="site-topbar">
+    <a class="topbar-brand" href="../index.html">
+      <span class="orb"></span>
+      <span>The Fish · 黄金之钟</span>
+      <span class="sub">/ 02 3D 低模生态调研</span>
+    </a>
+    <nav class="topbar-nav" aria-label="主导航">
+      <a href="../index.html">首页总览</a>
+      <a href="the-fish-level-design.html">01 关卡与叙事设计</a>
+      <a class="active" href="3d-ecosystem-report.html">02 3D 低模生态调研</a>
+      <a href="art-retrospective.html">03 美术复盘与规范</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-kicker">Report 02 · Tech Audit</div>
+        <div class="brand-title">3D 生态与资产调研</div>
+        <div class="brand-sub">Three.js 0.180.0 · 避开重复造轮子</div>
+      </div>
+
+      <div class="nav-group-label">目录导航</div>
+      <nav class="toc">
+        <a href="#thesis"><span class="num">01</span>核心结论：混合资产架构</a>
+        <a href="#catalog"><span class="num">02</span>五大类三方库与资源交互清单</a>
+        <a href="#architecture"><span class="num">03</span>最终运行时与离线管线架构</a>
+        <a href="#snippets"><span class="num">04</span>关键落地代码模式（可即用）</a>
+        <a href="#roi"><span class="num">05</span>P0/P1/P2 ROI 采纳优先级</a>
+      </nav>
+
+      <div class="sidebar-foot">
+        原始文档：<a href="../research/3d-ecosystem-report.md">3d-ecosystem-report.md</a><br/>
+        全部库与协议均已核实匹配 <code>three@0.180.0</code>。
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="hero hero-single">
+        <div>
+          <div class="hero-badges">
+            <span class="badge cyan">Three.js 0.180.0 + Vite + Strict TS</span>
+            <span class="badge adopt">20 项三方库与 CC0 资产盘点</span>
+            <span class="badge gold">外部骨架 + 统一 Ori×Fe 着色器覆写</span>
+          </div>
+          <h1>WebGL2 / Three.js r180 Low-Poly 三方库、<br/>CC0 资产与架构生态深度调研报告</h1>
+          <p>
+            写正式 8 章玩法代码之前，系统盘点我们在浏览器 3D 生态中所有可直接借力的开源轮子与免费 CC0 低模资源，明确<strong>“哪些立即引入、哪些走离线导出管线、哪些坚决跳过避免臃肿”</strong>——用 1/5 的工时换取专业独立游戏级建模与叙事表现。
+          </p>
+          <div class="hero-metrics">
+            <div class="metric">
+              <div class="val">5 大类</div>
+              <div class="lbl">树木/文字/模型/AI/音频</div>
+            </div>
+            <div class="metric">
+              <div class="val gold">70–85%</div>
+              <div class="lbl">Meshopt .glb 压缩率</div>
+            </div>
+            <div class="metric">
+              <div class="val">&lt; 80KB</div>
+              <div class="lbl">中文 3D 文字子集字体</div>
+            </div>
+            <div class="metric">
+              <div class="val gold">100%</div>
+              <div class="lbl">画风与光影着色统一</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 01 -->
+      <section class="chapter" id="thesis">
+        <div class="chapter-head">
+          <span class="chapter-num">01</span>
+          <h2>核心结论：为什么既不能纯手搓，也不能直接生搬外部素材？</h2>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <span class="badge gold">痛点 1 · 纯代码上限</span>
+            <h3 style="margin-top:10px;">手搓几何在建筑与树干上效率低</h3>
+            <p>代码极擅长数学化地形、镜面水体、极光与草场，但在<strong>多级扭曲古树枝干、村屋石桥遗址、神庙立柱与神像剪影</strong>上，借力成熟库与 CC0 模型能让细节度与速度提升 5–10 倍。</p>
+          </div>
+          <div class="card">
+            <span class="badge skip">痛点 2 · 外部拼盘割裂</span>
+            <h3 style="margin-top:10px;">直接加载不同 .glb 会画风崩坏</h3>
+            <p>不同作者的免费模型在贴图分辨率、粗糙度、受光色温上千差万别，直接 <code>scene.add(gltf.scene)</code> 立刻暴露“廉价素材拼盘感”。</p>
+          </div>
+          <div class="card">
+            <span class="badge adopt">最优解 · 混合覆写管线</span>
+            <h3 style="margin-top:10px;">外部几何骨架 + 统一自定义着色器</h3>
+            <p>只取外部 <code>.glb</code> 的高质量低模拓扑骨架，加载后由 <code>stylizeLoadedMesh()</code> 自动转为平直切面并覆写我们的 <strong>Ori × Fe 自定义 ShaderMaterial</strong>，细节飙升且画风 100% 统一！</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 -->
+      <section class="chapter" id="catalog">
+        <div class="chapter-head">
+          <span class="chapter-num">02</span>
+          <h2>五大类可利用三方库、CC0 资产与资源清单</h2>
+        </div>
+        <p class="lead">点击下方分类胶囊可实时筛选（当前显示 <strong id="eco-grid-count">20</strong> 项已核实资源）：</p>
+
+        <div class="filter-bar" data-filter-bar="eco-grid" role="tablist" aria-label="按生态类别筛选">
+          <button class="filter-btn active" type="button" data-filter="all">全部资源 (20)</button>
+          <button class="filter-btn" type="button" data-filter="nature">A. 树木与自然地形 (5)</button>
+          <button class="filter-btn" type="button" data-filter="text">B. 3D 文字与几何加速 (3)</button>
+          <button class="filter-btn" type="button" data-filter="assets">C. CC0 模型与压缩管线 (5)</button>
+          <button class="filter-btn" type="button" data-filter="ai">D. 物理、AI 与动画 (3)</button>
+          <button class="filter-btn" type="button" data-filter="audio">E. 音频引擎与真采样 (4)</button>
+        </div>
+
+        <div class="eco-grid" id="eco-grid">
+          <!-- A. Nature -->
+          <article class="eco-card" data-category="nature">
+            <div class="eco-card-head">
+              <div>
+                <h3>@dgreenheck/ez-tree</h3>
+                <div class="eco-sub">github.com/dgreenheck/ez-tree · eztree.dev</div>
+              </div>
+              <span class="badge hybrid">推荐 · 离线导出 / 按需</span>
+            </div>
+            <p>50+ 精细参数（多级分叉、弯曲扭转、树皮、叶簇）、15 套内置树种、自动 <code>THREE.LOD</code> 与风摆，<strong>支持直接从网页导出 <code>.glb</code></strong>。非常适合生成序章湖心巨树与第二章扭曲古松枝干骨架，再覆写折纸荧光叶团。</p>
+            <div class="eco-foot">
+              <span>类别 A · 程序化树木</span>
+              <span>协议：MIT</span>
+            </div>
+          </article>
+
+          <article class="eco-card" data-category="nature">
+            <div class="eco-card-head">
+              <div>
+                <h3>simplex-noise</h3>
+                <div class="eco-sub">npm i simplex-noise (~3KB gzip)</div>
+              </div>
+              <span class="badge adopt">P0 必选 · 直接引入</span>
+            </div>
+            <p>极速、零依赖、可设种子的 2D/3D/4D Simplex 噪声。替换手写简单 valueNoise，用于第四章鱼鳞沙丘风纹、第五章雪峰陡脊侵蚀地形与更自然的多频水波和极光密度。</p>
+            <div class="eco-foot">
+              <span>类别 A · 地貌噪声</span>
+              <span>协议：MIT</span>
+            </div>
+          </article>
+
+          <article class="eco-card" data-category="nature">
+            <div class="eco-card-head">
+              <div>
+                <h3>Three.js r180 原生内置宝库</h3>
+                <div class="eco-sub">three/addons/ · 已安装零新增体积</div>
+              </div>
+              <span class="badge adopt">P0 核心主力</span>
+            </div>
+            <p>内置 <code>GLTFLoader</code>、<code>DRACOLoader</code>、<code>MeshoptDecoder</code>、<code>BufferGeometryUtils.mergeGeometries</code>、<code>LatheGeometry</code>（一键车削第七章黄金巨钟！）、<code>CatmullRomCurve3</code> 管道与 <code>InstancedMesh</code> 万人级草场。</p>
+            <div class="eco-foot">
+              <span>类别 A · 引擎内置</span>
+              <span>协议：MIT</span>
+            </div>
+          </article>
+
+          <article class="eco-card" data-category="nature">
+            <div class="eco-card-head">
+              <div>
+                <h3>three.terrain.js</h3>
+                <div class="eco-sub">IceCreamYou/THREE.Terrain</div>
+              </div>
+              <span class="badge skip">仅参考算法 · 不整包引入</span>
+            </div>
+            <p>老牌菱形广场算法（Diamond-Square）与地形侵蚀/坡度自动撒点库，部分 API 面向早期 Three.js 版本。建议只借鉴其坡度撒点与侵蚀滤波思想，不直接整包引入避免与 r180 冲突。</p>
+            <div class="eco-foot">
+              <span>类别 A · 地形算法</span>
+              <span>协议：MIT</span>
+            </div>
+          </article>
+
+          <article class="eco-card" data-category="nature">
+            <div class="eco-card-head">
+              <div>
+                <h3>proctree.js</h3>
+                <div class="eco-sub">supereggbert/proctree.js</div>
+              </div>
+              <span class="badge skip">跳过 · 已被 ez-tree 替代</span>
+            </div>
+            <p>早期纯 JS 无贴图几何树生成器，多年未更新，造型控制力与现代 Three.js 适配性已被 <code>@dgreenheck/ez-tree</code> 全面超越。</p>
+            <div class="eco-foot">
+              <span>类别 A · 程序化树木</span>
+              <span>状态：历史替代</span>
+            </div>
+          </article>
+
+          <!-- B. Text & Geometry -->
+          <article class="eco-card" data-category="text">
+            <div class="eco-card-head">
+              <div>
+                <h3>troika-three-text</h3>
+                <div class="eco-sub">npm i troika-three-text · Web Worker SDF</div>
+              </div>
+              <span class="badge adopt">P0 杀手锏 · 序章必装</span>
+            </div>
+            <p>Three.js 界公认的 3D SDF 文字天花板：异步解析字体生成锐利 SDF，支持<strong>中文 CJK、真实景深遮挡与自定义 Shader 注入</strong>（实现《艾迪芬奇》式走近浮现、读罢化星消散）。搭配子集化中文字体，全游戏 8 章 ~600 汉字体积可压至 <code>&lt; 80KB</code>。</p>
+            <div class="eco-foot">
+              <span>类别 B · 第一人称 3D 叙事</span>
+              <span>协议：MIT</span>
+            </div>
+          </article>
+
+          <article class="eco-card" data-category="text">
+            <div class="eco-card-head">
+              <div>
+                <h3>three-mesh-bvh</h3>
+                <div class="eco-sub">npm i three-mesh-bvh · gkjohnson</div>
+              </div>
+              <span class="badge adopt">P2 强烈推荐 · 立体碰撞</span>
+            </div>
+            <p>为任意 <code>BufferGeometry</code> 构建高速 BVH 空间树，射线检测与胶囊体碰撞提速 100 倍以上。进入第五章陡峭盘山路、第六章神庙立体阶梯与复杂 <code>.glb</code> 断桥时，让玩家直接精准踩在任意斜面上。</p>
+            <div class="eco-foot">
+              <span>类别 B · 空间加速碰撞</span>
+              <span>协议：MIT</span>
+            </div>
+          </article>
+
+          <article class="eco-card" data-category="text">
+            <div class="eco-card-head">
+              <div>
+                <h3>three-bvh-csg</h3>
+                <div class="eco-sub">npm i three-bvh-csg · 3D 布尔雕刻</div>
+              </div>
+              <span class="badge hybrid">按需引入 · 建筑洞口利器</span>
+            </div>
+            <p>基于 <code>three-mesh-bvh</code> 的高精度 3D 布尔运算（并/交/差集）。可快速程序化挖出中空倒木隧道、神庙巨型石窗拱洞、断桥缺口与沙海鱼鳃裂谷。</p>
+            <div class="eco-foot">
+              <span>类别 B · 几何布尔建模</span>
+              <span>协议：MIT</span>
+            </div>
+          </article>
+
+          <!-- C. CC0 Assets -->
+          <article class="eco-card" data-category="assets">
+            <div class="eco-card-head">
+              <div>
+                <h3>KayKit (Kay Lousberg)</h3>
+                <div class="eco-sub">kaylousberg.itch.io · 原生 .glb</div>
+              </div>
+              <span class="badge adopt">P1 首选 CC0 套件</span>
+            </div>
+            <p>极干净的原生 <code>.gltf/.glb</code>：包含 Forest Nature、Dungeon、Medieval Village 与带骨骼角色包。硬朗规整的低模切面极其适配我们的折纸着色器覆写，用于<strong>第一章村屋、第三章石桥、第六章神庙遗迹</strong>。</p>
+            <div class="eco-foot">
+              <span>类别 C · 建筑与自然模型</span>
+              <span>协议：100% CC0</span>
+            </div>
+          </article>
+
+          <article class="eco-card" data-category="assets">
+            <div class="eco-card-head">
+              <div>
+                <h3>Quaternius Ultimate Packs</h3>
+                <div class="eco-sub">quaternius.com · 150+ Nature Pack</div>
+              </div>
+              <span class="badge adopt">P1 首选自然/荒漠套件</span>
+            </div>
+            <p>行业最全风格化低模合集（150+ 树/岩/沙漠植物/雪松、Fantasy Props、Animals）。用于<strong>第二章枯木与岩石、第四章沙海风化骨骸与荒漠石碑、第五章雪峰松岩</strong>。</p>
+            <div class="eco-foot">
+              <span>类别 C · 多生态模型</span>
+              <span>协议：100% CC0</span>
+            </div>
+          </article>
+
+          <article class="eco-card" data-category="assets">
+            <div class="eco-card-head">
+              <div>
+                <h3>Kenney 3D Asset Kits</h3>
+                <div class="eco-sub">kenney.nl · Nature / Fantasy / Ruins</div>
+              </div>
+              <span class="badge hybrid">补充叙事小件</span>
+            </div>
+            <p>风格高度统一的极简低模套件，适合快速补足第一章村落石径、古井、木栅、石灯柱与神庙装饰小件，提升场景密度而不增包体。</p>
+            <div class="eco-foot">
+              <span>类别 C · 村落与遗迹小件</span>
+              <span>协议：100% CC0</span>
+            </div>
+          </article>
+
+          <article class="eco-card" data-category="assets">
+            <div class="eco-card-head">
+              <div>
+                <h3>Poly Pizza</h3>
+                <div class="eco-sub">poly.pizza · 单件 .glb 搜索引擎</div>
+              </div>
+              <span class="badge hybrid">精准单件补齐（筛选 CC0）</span>
+            </div>
+            <p>全网最大低模单件搜索引擎，一键导出 <code>.glb</code>。适合精准挑选单件核心视觉锚点（如沙海古船残骸、古代风铃、鸟/鱼精致轮廓），下载时勾选 <strong>CC0 协议过滤</strong>。</p>
+            <div class="eco-foot">
+              <span>类别 C · 英雄件搜索</span>
+              <span>协议：CC0 / CC-BY</span>
+            </div>
+          </article>
+
+          <article class="eco-card" data-category="assets">
+            <div class="eco-card-head">
+              <div>
+                <h3>@gltf-transform/cli + Meshopt</h3>
+                <div class="eco-sub">gltf-transform optimize · 压减 70–85%</div>
+              </div>
+              <span class="badge adopt">P1 强制入库门禁</span>
+            </div>
+            <p>所有外部 <code>.glb</code> 放进 <code>public/models/</code> 前先执行一次 <code>gltf-transform optimize --compress meshopt</code>，裁剪冗余贴图并压缩顶点，搭配 Three.js 原生 <code>MeshoptDecoder</code> 保证网页秒开。</p>
+            <div class="eco-foot">
+              <span>类别 C · 资产压缩管线</span>
+              <span>协议：MIT</span>
+            </div>
+          </article>
+
+          <!-- D. Physics / AI -->
+          <article class="eco-card" data-category="ai">
+            <div class="eco-card-head">
+              <div>
+                <h3>yuka</h3>
+                <div class="eco-sub">npm i yuka · 纯 TS Boids &amp; FSM</div>
+              </div>
+              <span class="badge adopt">P2 推荐 · 光鱼群流与巡逻 AI</span>
+            </div>
+            <p>轻量零渲染依赖的游戏 AI 库，内置 Boids 集群、路径跟随与状态机。完美驱动<strong>序章/终章百条白色光鱼群流</strong>、灵鸟编队以及<strong>第二章寂静者听声寻路与红眼巡逻</strong>。</p>
+            <div class="eco-foot">
+              <span>类别 D · 生物集群与 AI</span>
+              <span>协议：MIT</span>
+            </div>
+          </article>
+
+          <article class="eco-card" data-category="ai">
+            <div class="eco-card-head">
+              <div>
+                <h3>gsap（或轻量纯 TS 时间轴）</h3>
+                <div class="eco-sub">时间轴与过场镜头编排</div>
+              </div>
+              <span class="badge hybrid">可选 · 复杂过场再引入</span>
+            </div>
+            <p>编排章节转场、黄金钟摇摆冲击波与石像开门动画极其顺手；也可维持轻量自研纯 TS 时间轴以保持极简依赖。</p>
+            <div class="eco-foot">
+              <span>类别 D · 过场动画</span>
+              <span>协议：Standard Free</span>
+            </div>
+          </article>
+
+          <article class="eco-card" data-category="ai">
+            <div class="eco-card-head">
+              <div>
+                <h3>@dimforge/rapier3d-compat</h3>
+                <div class="eco-sub">Rust Wasm 刚体物理引擎 (~1.5MB)</div>
+              </div>
+              <span class="badge skip">暂不引入 · 杀鸡用牛刀</span>
+            </div>
+            <p>《The Fish》是步行解谜叙事游戏，不需要载具或成百上千堆叠刚体。引入 1.5MB Wasm 会拖慢首屏加载，用几十 KB 的 <code>three-mesh-bvh</code> 胶囊体碰撞更轻更稳。</p>
+            <div class="eco-foot">
+              <span>类别 D · 刚体物理</span>
+              <span>替代：three-mesh-bvh</span>
+            </div>
+          </article>
+
+          <!-- E. Audio -->
+          <article class="eco-card" data-category="audio">
+            <div class="eco-card-head">
+              <div>
+                <h3>自研 fe-audio.ts 混合混响引擎</h3>
+                <div class="eco-sub">WebAudio + 2.4s 森林卷积混响 + manifest.json</div>
+              </div>
+              <span class="badge adopt">保留自研 · 无需 Howler.js</span>
+            </div>
+            <p>已具备 2.4 秒立体声森林 <code>ConvolverNode</code>、零 404 采样回退与 3D <code>PannerNode</code> 空间化能力，对第六章神庙“回声躲猫猫”比 <code>howler.js</code> 更灵活可控。</p>
+            <div class="eco-foot">
+              <span>类别 E · 音频运行时</span>
+              <span>状态：已实装</span>
+            </div>
+          </article>
+
+          <article class="eco-card" data-category="audio">
+            <div class="eco-card-head">
+              <div>
+                <h3>Freesound (严格 CC0 筛选)</h3>
+                <div class="eco-sub">freesound.org · 竖琴 / 铜钟 / 林风 / 溪水</div>
+              </div>
+              <span class="badge adopt">P1 最大听觉提分源</span>
+            </div>
+            <p>补齐最缺的 12 段真录音：空灵竖琴五声音阶单音（一键演奏全篇共鸣）、第七章宏大古铜钟声、真实北欧夜风与山涧流水，放进 <code>public/audio/fe/</code> 即可零代码生效。</p>
+            <div class="eco-foot">
+              <span>类别 E · 乐器与自然真录音</span>
+              <span>协议：筛选 CC0</span>
+            </div>
+          </article>
+
+          <article class="eco-card" data-category="audio">
+            <div class="eco-card-head">
+              <div>
+                <h3>Kenney Foley &amp; Impact Audio</h3>
+                <div class="eco-sub">kenney.nl · 草地 / 木桥 / 石阶 / 涉水</div>
+              </div>
+              <span class="badge adopt">P1 拟音脚步底材</span>
+            </div>
+            <p>高质量免版权物理拟音，用于替换纯白噪滤波器生成的草地、倒木、石阶与踏水脚步声，配合森林卷积混响瞬间逼近商业独立大作。</p>
+            <div class="eco-foot">
+              <span>类别 E · 脚步与交互拟音</span>
+              <span>协议：100% CC0</span>
+            </div>
+          </article>
+
+          <article class="eco-card" data-category="audio">
+            <div class="eco-card-head">
+              <div>
+                <h3>Sonniss GDC Audio Bundles</h3>
+                <div class="eco-sub">sonniss.com/gameaudiogdc</div>
+              </div>
+              <span class="badge skip">注意协议 · 开源仓库慎分发</span>
+            </div>
+            <p>3A 级环境音宝库，但授权为<strong>免版税商用而非严格 CC0</strong>（不允许将原始音频文件在公开开源仓库中二次分发）。公开发布的仓库优先全部使用纯 CC0 音频。</p>
+            <div class="eco-foot">
+              <span>类别 E · 商业免版税</span>
+              <span>风险：不可开源再分发</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 03 -->
+      <section class="chapter" id="architecture">
+        <div class="chapter-head">
+          <span class="chapter-num">03</span>
+          <h2>《The Fish》推荐混合资产与运行时架构</h2>
+        </div>
+
+        <div class="svg-box">
+          <svg viewBox="0 0 920 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="混合资产与WebGL2运行时架构图">
+            <!-- Left Column: Offline / Assets -->
+            <rect x="18" y="18" width="265" height="304" rx="14" fill="rgba(12,19,42,0.85)" stroke="rgba(245,196,81,0.38)" />
+            <text x="34" y="44" fill="#f5c451" font-family="ui-monospace,Consolas,monospace" font-size="11.5" font-weight="700">1. 离线资产与开源借力层</text>
+
+            <rect x="34" y="60" width="233" height="52" rx="9" fill="#0d1735" stroke="rgba(56,232,255,0.32)" />
+            <text x="46" y="82" fill="#fff" font-size="12.5" font-weight="600">ez-tree / eztree.dev</text>
+            <text x="46" y="100" fill="#9eb1d4" font-size="11">生成有机分叉古树骨架 .glb</text>
+
+            <rect x="34" y="124" width="233" height="52" rx="9" fill="#0d1735" stroke="rgba(56,232,255,0.32)" />
+            <text x="46" y="146" fill="#fff" font-size="12.5" font-weight="600">KayKit / Quaternius / Poly Pizza</text>
+            <text x="46" y="164" fill="#9eb1d4" font-size="11">筛选 CC0 村屋 / 石桥 / 神庙 / 荒漠</text>
+
+            <rect x="34" y="188" width="233" height="52" rx="9" fill="#0d1735" stroke="rgba(168,85,247,0.38)" />
+            <text x="46" y="210" fill="#fff" font-size="12.5" font-weight="600">子集化中文字体 (&lt;80KB)</text>
+            <text x="46" y="228" fill="#9eb1d4" font-size="11">仅打包全 8 章 ~600 汉字 .woff</text>
+
+            <rect x="34" y="252" width="233" height="52" rx="9" fill="#0d1735" stroke="rgba(52,211,153,0.38)" />
+            <text x="46" y="274" fill="#fff" font-size="12.5" font-weight="600">Freesound + Kenney CC0</text>
+            <text x="46" y="292" fill="#9eb1d4" font-size="11">竖琴 / 铜钟 / 林风 / 溪水 / 脚步</text>
+
+            <!-- Middle Column: Optimization & Stylizer -->
+            <rect x="328" y="18" width="250" height="304" rx="14" fill="rgba(12,19,42,0.85)" stroke="rgba(56,232,255,0.4)" />
+            <text x="344" y="44" fill="#38e8ff" font-family="ui-monospace,Consolas,monospace" font-size="11.5" font-weight="700">2. 统一压缩与画风覆写层</text>
+
+            <rect x="344" y="72" width="218" height="68" rx="10" fill="#101d42" stroke="rgba(245,196,81,0.45)" />
+            <text x="356" y="96" fill="#fde08d" font-size="12.5" font-weight="700">gltf-transform + Meshopt</text>
+            <text x="356" y="114" fill="#9eb1d4" font-size="11">压缩 70-85% · 裁剪冗余材质</text>
+            <text x="356" y="130" fill="#9eb1d4" font-size="11">统一入库 public/models/</text>
+
+            <rect x="344" y="156" width="218" height="82" rx="10" fill="#101d42" stroke="rgba(56,232,255,0.55)" />
+            <text x="356" y="179" fill="#9ff6ff" font-size="12.5" font-weight="700">fe-stylizer.ts (核心统一器)</text>
+            <text x="356" y="198" fill="#cbd8f0" font-size="11">• toNonIndexed() 转折纸切面</text>
+            <text x="356" y="214" fill="#cbd8f0" font-size="11">• 烘焙高度渐变色 aColor</text>
+            <text x="356" y="230" fill="#cbd8f0" font-size="11">• 覆写 Ori×Fe 自定义 Shader</text>
+
+            <rect x="344" y="252" width="218" height="52" rx="9" fill="#0d1735" stroke="rgba(52,211,153,0.38)" />
+            <text x="356" y="274" fill="#fff" font-size="12.5" font-weight="600">fe-audio.ts (零 404 加载)</text>
+            <text x="356" y="292" fill="#9eb1d4" font-size="11">2.4s 卷积混响 + 3D Panner</text>
+
+            <!-- Right Column: Runtime -->
+            <rect x="622" y="18" width="280" height="304" rx="14" fill="rgba(12,19,42,0.85)" stroke="rgba(168,85,247,0.45)" />
+            <text x="638" y="44" fill="#dfb4ff" font-family="ui-monospace,Consolas,monospace" font-size="11.5" font-weight="700">3. WebGL2 HDR 运行时引擎</text>
+
+            <rect x="638" y="64" width="248" height="54" rx="9" fill="#141e44" stroke="rgba(168,85,247,0.4)" />
+            <text x="650" y="86" fill="#fff" font-size="12.5" font-weight="600">troika-three-text 浮空叙事</text>
+            <text x="650" y="104" fill="#9eb1d4" font-size="11">艾迪芬奇式 3D 空间文字 + 星尘消散</text>
+
+            <rect x="638" y="130" width="248" height="54" rx="9" fill="#141e44" stroke="rgba(56,232,255,0.4)" />
+            <text x="650" y="152" fill="#fff" font-size="12.5" font-weight="600">three-mesh-bvh + yuka + simplex</text>
+            <text x="650" y="170" fill="#9eb1d4" font-size="11">立体斜坡碰撞 / 百条光鱼群 / 鳞沙地貌</text>
+
+            <rect x="638" y="196" width="248" height="108" rx="10" fill="rgba(245,196,81,0.1)" stroke="rgba(245,196,81,0.55)" />
+            <text x="650" y="220" fill="#fde08d" font-size="13" font-weight="700">src/engine/ 通用 HDR 渲染内核</text>
+            <text x="650" y="241" fill="#e8effc" font-size="11.5">• 6-Mip Karis Bloom + SSAO + ACES</text>
+            <text x="650" y="259" fill="#e8effc" font-size="11.5">• 真实斜裁剪面平面镜 Pre-Pass 水体</text>
+            <text x="650" y="277" fill="#e8effc" font-size="11.5">• 4-Tap 月光投影 + Bayer 近镜斑点半透</text>
+            <text x="650" y="295" fill="#9ff6ff" font-size="11.5">• 严禁反向 import games/ 保持零污染</text>
+
+            <!-- Arrows -->
+            <g stroke="#38e8ff" stroke-width="2" fill="none" stroke-linecap="round">
+              <path d="M 283 115 L 328 115" />
+              <path d="M 283 150 L 328 150" />
+              <path d="M 283 214 L 310 214 L 310 92 L 622 92" stroke="#a855f7" stroke-dasharray="4 3" />
+              <path d="M 283 278 L 328 278" stroke="#34d399" />
+              <path d="M 578 197 L 622 238" />
+              <path d="M 578 278 L 622 278" stroke="#34d399" />
+            </g>
+          </svg>
+          <div class="svg-caption">图 2：外部低模骨架 + 统一折纸荧光着色器覆写架构（零画风割裂、高帧率、低包体）</div>
+        </div>
+      </section>
+
+      <!-- 04 -->
+      <section class="chapter" id="snippets">
+        <div class="chapter-head">
+          <span class="chapter-num">04</span>
+          <h2>两大核心落地代码模式（M0 序章直接复用）</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>模式 A：统一外部 .glb 折纸着色器覆写器</h3>
+            <p>加载 KayKit / Quaternius / ez-tree 导出的 <code>.glb</code> 后，只需一次遍历，即可自动拥有我们的实时月光投影、逆光透射、三段雾与 Bayer 近镜斑点半透：</p>
+            <pre class="code-block"><span class="kw">export function</span> <span class="fn">stylizeLoadedMesh</span>(
+  root: THREE.Object3D,
+  origamiMat: THREE.ShaderMaterial,
+  palette: { base: THREE.Color; tip: THREE.Color }
+) {
+  root.<span class="fn">traverse</span>((obj) =&gt; {
+    <span class="kw">if</span> (!(obj <span class="kw">instanceof</span> THREE.Mesh)) <span class="kw">return</span>;
+    <span class="kw">const</span> g = obj.geometry.<span class="fn">toNonIndexed</span>();
+    g.<span class="fn">computeVertexNormals</span>();
+    g.<span class="fn">computeBoundingBox</span>();
+    <span class="cm">// 烘焙高度渐变 aColor &amp; 微风系数 aSway</span>
+    <span class="fn">bakeOrigamiAttributes</span>(g, palette.base, palette.tip);
+    obj.geometry = g;
+    obj.material = origamiMat;
+    obj.castShadow = <span class="kw">true</span>;
+  });
+}</pre>
+          </div>
+
+          <div class="card">
+            <h3>模式 B：《艾迪芬奇》式 3D 空间浮空诗句</h3>
+            <p>借助 <code>troika-three-text</code> 把台词直接放进 3D 森林空气中，通过距离淡入与星尘上浮偏移实现零 UI 沉浸叙事：</p>
+            <pre class="code-block"><span class="kw">import</span> { Text } <span class="kw">from</span> <span class="str">'troika-three-text'</span>;
+
+<span class="kw">export function</span> <span class="fn">createFloatingPoem</span>(
+  line: <span class="kw">string</span>, pos: THREE.Vector3
+) {
+  <span class="kw">const</span> t = <span class="kw">new</span> <span class="fn">Text</span>();
+  t.text = line;
+  t.font = <span class="str">'/fonts/the-fish-subset.woff'</span>; <span class="cm">// &lt; 80KB</span>
+  t.fontSize = 0.28;
+  t.color = 0xfff3d4;
+  t.anchorX = <span class="str">'center'</span>;
+  t.position.<span class="fn">copy</span>(pos);
+  t.<span class="fn">sync</span>();
+  <span class="kw">return</span> t;
+}</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05 -->
+      <section class="chapter" id="roi">
+        <div class="chapter-head">
+          <span class="chapter-num">05</span>
+          <h2>立即采纳优先级清单（按 ROI 排序）</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>优先级</th>
+                <th>引入项</th>
+                <th>投入成本</th>
+                <th>带来的完成度飞跃</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="badge adopt">P0 · 序章前立即装</span></td>
+                <td><strong><code>troika-three-text</code></strong> + 子集化中文字体</td>
+                <td>低（~1 小时）</td>
+                <td>立刻实现《艾迪芬奇的记忆》级 3D 空间浮空诗句，彻底告别黑底字幕框。</td>
+              </tr>
+              <tr>
+                <td><span class="badge adopt">P0 · 序章前立即装</span></td>
+                <td><strong><code>simplex-noise</code></strong> + 原生 <code>GLTFLoader</code> + <code>stylizeLoadedMesh</code></td>
+                <td>低（~1.5 小时）</td>
+                <td>打通“外部低模 <code>.glb</code> + 统一 Ori×Fe 折纸着色器”工业化管线。</td>
+              </tr>
+              <tr>
+                <td><span class="badge gold">P1 · 第一/二章前</span></td>
+                <td><strong><code>@dgreenheck/ez-tree</code></strong> + <strong>KayKit / Quaternius CC0 套件</strong></td>
+                <td>中（筛选压缩 15–20 件）</td>
+                <td>古树、村屋、石桥、神庙立柱与神像从“纯代码几何”跃升至专业独立游戏水准。</td>
+              </tr>
+              <tr>
+                <td><span class="badge gold">P1 · 第一章前</span></td>
+                <td><strong>Freesound / Kenney CC0 真实音频采样</strong>（12 段）</td>
+                <td>低（放入 <code>public/audio/fe/</code>）</td>
+                <td>听觉质感瞬间从 65 分飙升至 92 分，与 2.4s 森林卷积混响完美共振。</td>
+              </tr>
+              <tr>
+                <td><span class="badge amethyst">P2 · 第二/五章立体场景</span></td>
+                <td><strong><code>three-mesh-bvh</code></strong> + <strong><code>yuka</code></strong></td>
+                <td>中</td>
+                <td>任意断桥/盘山斜坡精准踩踏碰撞 + 百条白色光鱼群流（Boids）震撼演出。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        <span>《The Fish · 黄金之钟》· Report 02 3D 低模生态调研</span>
+        <span><a href="the-fish-level-design.html">← 上一篇：01 关卡设计</a> · <a href="art-retrospective.html">下一篇：03 美术复盘 →</a></span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="图片放大预览">
+    <div class="lightbox-inner">
+      <img id="lightbox-img" alt="放大预览" />
+      <div class="lightbox-bar">
+        <span id="lightbox-cap"></span>
+        <button class="lightbox-close" id="lightbox-close" type="button">关闭 (ESC)</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/site.js"></script>
+</body>
+</html>
