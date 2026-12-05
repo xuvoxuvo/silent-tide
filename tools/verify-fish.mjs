@@ -117,10 +117,10 @@ try {
   console.log(`  [SHOT 2] Prologue Echo  | stonesRaised=${prologueState?.stonesRaised} echoCount=${prologueState?.echoCount} err=${prologueState?.errors}`);
   if (!prologueState?.stonesRaised || prologueState.echoCount < 1) allOk = false;
 
-  // 3. Switch to Chapter 1 · Departure Village
+  // 3. Switch to Chapter 1 · Departure Village Main Lane
   await page.evaluate(() => {
     window.__fishApi.switchChapter('ch1_departure');
-    window.__fishApi.teleport(0, 19.5, 0);
+    window.__fishApi.teleport(0, 19.2, 0);
   });
   await page.waitForTimeout(1100);
   const ch1State = await page.evaluate(() => window.__fishState?.());
@@ -128,18 +128,30 @@ try {
   console.log(`  [SHOT 3] Ch.1 Village   | chapter=${ch1State?.chapter} ecs=${ch1State?.ecsEntities} err=${ch1State?.errors}`);
   if (ch1State?.chapter !== 'ch1_departure') allOk = false;
 
-  // 4. Chapter 1 · Pulse (`沉息·听鱼`) reveals 3 glowing silver-blue veins
+  // 4. Chapter 1 · Plaza Fountain Echo Memory + Locked Twin-Tower Iron Gate
   await page.evaluate(() => {
-    window.__fishApi.teleport(1.5, 8.2, -0.55);
+    window.__fishApi.teleport(-1.2, 9.6, -0.1);
+  });
+  await page.waitForTimeout(350);
+  await page.evaluate(() => {
+    window.__fishApi.castEcho();
+  });
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: path.join(OUT_DIR, 'fish-04-ch1-fountain.png') });
+  console.log(`  [SHOT 4] Ch.1 Fountain  | echoCount=${(await page.evaluate(() => window.__fishState?.().echoCount))}`);
+
+  // 5. Chapter 1 · Pulse (`沉息·听鱼`) reveals dual-layer silver-blue & gold veins past the roofed well
+  await page.evaluate(() => {
+    window.__fishApi.teleport(2.2, 6.8, -0.62);
     window.__fishApi.setPulse(true);
   });
   await page.waitForTimeout(900);
   const pulseState = await page.evaluate(() => window.__fishState?.());
-  await page.screenshot({ path: path.join(OUT_DIR, 'fish-04-ch1-pulse.png') });
-  console.log(`  [SHOT 4] Ch.1 Pulse     | pulseActive=${pulseState?.pulseActive} veinsSeen=${pulseState?.pulseSeenInVillage} err=${pulseState?.errors}`);
+  await page.screenshot({ path: path.join(OUT_DIR, 'fish-05-ch1-pulse.png') });
+  console.log(`  [SHOT 5] Ch.1 Pulse     | pulseActive=${pulseState?.pulseActive} veinsSeen=${pulseState?.pulseSeenInVillage} err=${pulseState?.errors}`);
   if (!pulseState?.pulseActive || !pulseState?.pulseSeenInVillage) allOk = false;
 
-  // 5. Chapter 1 · Hidden Ancient Rune Arch awakens on Echo
+  // 6. Chapter 1 · Crumbling 5-Segment Nordic Rune Stone Arch awakens on Echo
   await page.evaluate(() => {
     window.__fishApi.setPulse(false);
     window.__fishApi.teleport(13.2, -9.8, 0);
@@ -150,8 +162,8 @@ try {
   });
   await page.waitForTimeout(1200);
   const archState = await page.evaluate(() => window.__fishState?.());
-  await page.screenshot({ path: path.join(OUT_DIR, 'fish-05-ch1-arch.png') });
-  console.log(`  [SHOT 5] Ch.1 Rune Arch | archLit=${archState?.ch1ArchLit} err=${archState?.errors}`);
+  await page.screenshot({ path: path.join(OUT_DIR, 'fish-06-ch1-arch.png') });
+  console.log(`  [SHOT 6] Ch.1 Rune Arch | archLit=${archState?.ch1ArchLit} err=${archState?.errors}`);
   if (!archState?.ch1ArchLit) allOk = false;
 
   const finalErrs = (archState?.errors || 0) + pageErrs.length;

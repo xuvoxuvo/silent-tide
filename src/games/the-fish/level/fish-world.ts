@@ -22,6 +22,7 @@ import { createSeededSimplex } from '../core/noise.js';
 import { createBreathSystem, type BreathSystemHandle } from '../systems/breath-system.js';
 import { createFishFlockSystem, type FishFlockHandle } from '../systems/fish-flock.js';
 import { createPoemSystem, type PoemSystemHandle } from '../systems/poem-system.js';
+import { createTactileWorldSystem, type TactileWorldHandle } from '../systems/tactile-world.js';
 
 export interface FishLevelModule extends LevelModule {
   materials: FeMaterialSystem;
@@ -31,6 +32,7 @@ export interface FishLevelModule extends LevelModule {
   poems: PoemSystemHandle;
   flock: FishFlockHandle;
   breath: BreathSystemHandle;
+  tactile: TactileWorldHandle;
   readonly currentChapter: ChapterInstance;
   loadChapter(id: ChapterId): ChapterInstance;
   castEcho(origin: THREE.Vector3, dir: THREE.Vector3): void;
@@ -94,7 +96,13 @@ export function createFishLevel(ctx: GameContext): FishLevelModule {
   const poems = createPoemSystem(ecs, bus, ctx.i18n.locale);
   const flock = createFishFlockSystem(mats);
   const breath = createBreathSystem(ctx, ecs, bus);
-  ctx.scene.add(poems.group, flock.group);
+  const tactile = createTactileWorldSystem(ctx, mats);
+  ctx.scene.add(poems.group, flock.group, tactile.group);
+
+  // Subtle crystalline chime when any 3D Edith Finch poem materializes
+  bus.on('poem:revealed', () => {
+    ctx.audio?.play?.('bud_bloom', { gain: 0.42, pitch: 1.15 });
+  });
 
   ctx.events.on('i18n:change', () => poems.setLocale(ctx.i18n.locale));
 
@@ -195,6 +203,7 @@ export function createFishLevel(ctx: GameContext): FishLevelModule {
     poems,
     flock,
     breath,
+    tactile,
     registerCollider(min, max, opts) {
       return ctx.physics.addBox(min, max, opts);
     },
@@ -218,6 +227,7 @@ export function createFishLevel(ctx: GameContext): FishLevelModule {
     if (currentChapter) {
       breath.setActive(false);
       poems.clearChapterPoems();
+      tactile.clear();
       currentChapter.dispose();
       currentChapter = null;
     }
@@ -255,6 +265,7 @@ export function createFishLevel(ctx: GameContext): FishLevelModule {
     poems,
     flock,
     breath,
+    tactile,
     get currentChapter() {
       return currentChapter!;
     },
@@ -262,7 +273,10 @@ export function createFishLevel(ctx: GameContext): FishLevelModule {
 
     castEcho(origin: THREE.Vector3, dir: THREE.Vector3): void {
       mats.triggerPulse(origin);
-      ctx.audio?.play?.('radioBeep', { vol: 0.72, rate: 0.95 });
+      // Lush 2.4s reverb Ori × Fe pentatonic harp & vocal resonance wave!
+      ctx.audio?.play?.('sing', { gain: 0.92 });
+      tactile.onEcho(origin);
+      tactile.burst(origin.x, origin.y + 0.9, origin.z, 18, 0.48, 0.96, 1.25, 2.6, 1.4, 0.35, 1.25);
       machine.send({ type: 'CAST_ECHO' });
       bus.emit('echo:cast', { origin, direction: dir });
       currentChapter?.onEcho(origin, dir);
@@ -293,23 +307,13 @@ export function createFishLevel(ctx: GameContext): FishLevelModule {
 
       const pPos = ctx.player?.pos || chap.playerStart.pos;
       const pVel = ctx.player?.vel || zeroVel;
+      const onGround = ctx.player?.onGround ?? true;
       const hSpeed = Math.hypot(pVel.x, pVel.z);
 
-      // Update wading wake & luminous footprints only while moving
+      // Update wading wake & tactile living world (surface footsteps, flora brush, bursts, wildlife)
       const inWater = chap.waterY !== null && pPos.y < chap.waterY + 0.25 && hSpeed > 0.2 ? Math.min(1, hSpeed / 3.2) : 0;
       mats.setPlayerState(pPos, pVel, inWater);
-
-      const moved = Math.hypot(pPos.x - prevFootPos.x, pPos.z - prevFootPos.z);
-      prevFootPos.copy(pPos);
-      footDistAcc += moved;
-      if (footDistAcc > 1.35) {
-        footDistAcc = 0;
-        if (chap.waterY !== null && pPos.y < chap.waterY + 0.28) {
-          mats.addRipple(pPos.x, pPos.z, 0.85);
-        } else {
-          mats.addFootprint(pPos.x, pPos.z, 0.9);
-        }
-      }
+      tactile.update(dt, t, pPos, pVel, onGround, chap.groundSurfaceAt(pPos.x, pPos.z), chap.waterY);
 
       breath.update(dt, t);
       poems.update(dt, t, pPos, ctx.camera.position, breath.intensity);

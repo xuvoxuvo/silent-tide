@@ -16,6 +16,7 @@ import type { SeededSimplex } from '../core/noise.js';
 import type { BreathSystemHandle } from '../systems/breath-system.js';
 import type { FishFlockHandle } from '../systems/fish-flock.js';
 import type { PoemSystemHandle } from '../systems/poem-system.js';
+import type { TactileWorldHandle } from '../systems/tactile-world.js';
 
 export interface ChapterRuntime {
   ctx: GameContext;
@@ -27,6 +28,7 @@ export interface ChapterRuntime {
   poems: PoemSystemHandle;
   flock: FishFlockHandle;
   breath: BreathSystemHandle;
+  tactile: TactileWorldHandle;
   registerCollider(min: number[], max: number[], opts?: Record<string, any>): CollisionBox;
   removeCollider(box: CollisionBox): void;
   setWaterMirror(mesh: THREE.Mesh | null, waterY: number | null): void;

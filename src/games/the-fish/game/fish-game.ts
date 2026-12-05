@@ -102,33 +102,34 @@ export function createFishGame(ctx: GameContext): GameModule {
     }
     #fish-chapter-card {
       position: absolute;
-      inset: 0;
+      top: 11%;
+      left: 50%;
+      transform: translateX(-50%);
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
       pointer-events: none;
       z-index: 22;
       opacity: 0;
       text-align: center;
-      padding: 24px;
+      padding: 12px 24px;
     }
     #fish-chapter-card h2 {
-      margin: 0 0 10px;
+      margin: 0 0 6px;
       font-family: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
-      font-size: clamp(1.8rem, 3.8vw, 3.1rem);
+      font-size: clamp(1.45rem, 2.8vw, 2.3rem);
       font-weight: 600;
       letter-spacing: 0.16em;
       color: #fff6dc;
-      text-shadow: 0 0 28px rgba(245, 196, 81, 0.55), 0 4px 18px rgba(4, 7, 22, 0.9);
+      text-shadow: 0 0 26px rgba(245, 196, 81, 0.55), 0 4px 18px rgba(4, 7, 22, 0.92);
     }
     #fish-chapter-card p {
       margin: 0;
       font-family: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
-      font-size: clamp(1rem, 1.5vw, 1.25rem);
+      font-size: clamp(0.92rem, 1.25vw, 1.08rem);
       color: #cfe8ff;
       letter-spacing: 0.08em;
-      text-shadow: 0 2px 14px rgba(4, 7, 22, 0.92);
+      text-shadow: 0 2px 14px rgba(4, 7, 22, 0.95);
     }
     #fish-toast {
       position: absolute;
@@ -309,9 +310,9 @@ export function createFishGame(ctx: GameContext): GameModule {
   }
 
   // Subscribe to Mitt gameplay events
-  bus.on('puzzle:progress', ({ step }) => {
+  bus.on('puzzle:progress', ({ step, detail }) => {
     const dict = getFishDict(ctx.i18n.locale);
-    const msg = dict.toast[step as keyof typeof dict.toast];
+    const msg = detail || dict.toast[step as keyof typeof dict.toast];
     if (msg) showToast(msg, step === 'ch1Complete' ? 7.5 : 4.8);
   });
 
