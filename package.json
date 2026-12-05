@@ -11,10 +11,20 @@
     "baseline": "node tools/verify-visual.mjs --baseline",
     "verify": "node tools/verify-visual.mjs",
     "verify:bw": "node tools/verify-bw.mjs",
-    "verify:fe": "node tools/verify-fe.mjs"
+    "verify:fe": "node tools/verify-fe.mjs",
+    "verify:fish": "node tools/verify-fish.mjs"
   },
   "dependencies": {
-    "three": "0.180.0"
+    "@dgreenheck/ez-tree": "1.1.0",
+    "gsap": "3.15.1",
+    "miniplex": "2.0.0",
+    "mitt": "3.0.1",
+    "simplex-noise": "4.0.3",
+    "three": "0.180.0",
+    "three-mesh-bvh": "0.10.0",
+    "troika-three-text": "0.54.0",
+    "xstate": "5.33.4",
+    "yuka": "0.7.8"
   },
   "devDependencies": {
     "@types/three": "^0.180.0",

@@ -1,7 +1,7 @@
 # AGENTS.md — 《The Fish · 黄金之钟》 / LUMENWOOD WebGL2 Engine
 
 > 本项目的一页契约。任何 AI 会话开始前必须先读本文件。
-> 当前状态：**基于 80 分《Ori × Fe》荧光折纸林视觉与交互底座（`src/games/fe/`），正式立项第一人称叙事解谜游戏《The Fish · 黄金之钟》——8 章关卡蓝图、3D 低模开源生态调研与 GitHub Pages 文档站均已落成，准备启动 M0（序章·梦）可玩原型；`?game=saltline` 与 `?game=breakwater` 保持完整保留**。
+> 当前状态：**《The Fish · 黄金之钟》（`src/games/the-fish/`，默认入口）已完成 9 个核心开源生态库集成（`miniplex` + `xstate` + `mitt` + `gsap` + `troika-three-text` + `simplex-noise` + `three-mesh-bvh` + `@dgreenheck/ez-tree` + `yuka`），并实现可玩的「序章·梦 → 第一章·起点」无缝闭环（支持 `1`/`2` 切章与 `?chapter=0|1`）；`?game=fe`、`?game=saltline`、`?game=breakwater` 保持完整保留**。
 > 过去的 Rust/Bevy/Avian 实现已完整归档在分支 `archive/rust-bevy` 与标签 `backup/rust-bevy-final`。
 
 ## 1. 项目定位
@@ -37,10 +37,11 @@
 ## 3. 常用命令
 
 ```powershell
-npm run dev          # Vite 本地开发服务器（默认启动 LUMENWOOD · 萤林）
+npm run dev          # Vite 本地开发服务器（默认启动 《The Fish · 黄金之钟》序章 + 第一章）
 npm run typecheck    # Strict TypeScript 类型检查（allowJs: false）
 npm run build        # 生产构建到 dist/（Vite 打包产物，用于预览与静态托管，不提交 Git）
-npm run verify:fe    # 运行 LUMENWOOD · 萤林 5 机位实机截图与互动冒烟验证（日常主力门禁）
+npm run verify:fish  # 运行 《The Fish · 黄金之钟》5 机位实机截图与序章/第一章全解谜冒烟验证（日常主力门禁）
+npm run verify:fe    # 运行 LUMENWOOD · 萤林 5 机位实机截图与互动冒烟验证（?game=fe）
 npm run verify       # 运行 Saltline Playwright 14 项视觉基线（仅修改 src/engine/ 或 src/games/saltline/ 时运行）
 npm run verify:bw    # 运行 Breakwater-09 无头渲染截图与双语/交互冒烟测试（?game=breakwater）
 ```

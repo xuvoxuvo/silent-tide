@@ -1,14 +1,28 @@
 /**
- * Thin application entry point selecting GameDefinition (`?game=saltline` for regression baseline, `?game=breakwater`, default `feForestGame`).
- * 薄应用入口：默认启动 LUMENWOOD · 萤林（传入 `?game=saltline` 或 `?game=breakwater` 可分别切换回归对照）。
+ * Thin application entry point selecting GameDefinition:
+ *  - default: `theFishGame` (《The Fish · 黄金之钟》 Prologue + Chapter 1, supports `?chapter=0|1`)
+ *  - `?game=fe`: `feForestGame` (LUMENWOOD 80-pt benchmark)
+ *  - `?game=saltline`: `saltlineGame` (Saltline regression baseline)
+ *  - `?game=breakwater`: `breakwaterGame`
+ *
+ * 薄应用入口：默认启动《The Fish · 黄金之钟》（保留 `?game=fe` / `?game=saltline` / `?game=breakwater` 切换）。
  */
 
 import { runGameApp } from './engine/runtime/app.js';
 import { breakwaterGame } from './games/breakwater/index.js';
 import { feForestGame } from './games/fe/index.js';
 import { saltlineGame } from './games/saltline/index.js';
+import { theFishGame } from './games/the-fish/index.js';
 
 const params = new URLSearchParams(location.search);
 const gameParam = params.get('game');
-const selected = gameParam === 'saltline' ? saltlineGame : gameParam === 'breakwater' ? breakwaterGame : feForestGame;
+const selected =
+  gameParam === 'saltline'
+    ? saltlineGame
+    : gameParam === 'breakwater'
+      ? breakwaterGame
+      : gameParam === 'fe'
+        ? feForestGame
+        : theFishGame;
+
 runGameApp(selected);

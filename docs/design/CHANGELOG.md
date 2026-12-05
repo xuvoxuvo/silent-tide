@@ -6,3 +6,6 @@
   - 锁定基于 2018 原案的 8 章完整关卡与解谜蓝图（[the-fish-level-design.md](./the-fish-level-design.md)）：全程第一人称沉浸（参考《艾迪芬奇的记忆》3D 空间浮空诗句）、`轻唤·唤鱼` + `沉息·听鱼` 双交互、严格按序章→第七章顺序推进，并产出第三章断桥、第四章沙海、第七章黄金钟三幅关键概念原画。
   - 完成 WebGL2 / Three.js r180 三方库与 CC0 资源深度调研报告（[3d-ecosystem-report.md](../research/3d-ecosystem-report.md)），确立“外部低模骨架（`ez-tree` / KayKit / Quaternius）+ 统一 Ori×Fe 着色器覆写 + `troika-three-text` + `simplex-noise` + `three-mesh-bvh` + `yuka` + Freesound/Kenney CC0 音频”的混合技术栈。
   - 彻底清理过时 Vein Breaker / Breakwater-09 / Saltline 拆解文档，重制零 CDN、可直接 GitHub Pages 托管的北欧靛蓝极光×黄金钟主题静态文档站（`docs/index.html` 与三份 HTML 图文专题报告）。
+- **2026-12-05（《The Fish · 黄金之钟》9 大开源生态库集成 + 序章「梦」与第一章「起点」可玩实装）**：
+  - 一次性接入 9 个 Vanilla Three.js + Strict TS 高价值三方库：架构层 `miniplex`（ECS）、`xstate` v5（章节与谜题状态机）、`mitt`（事件总线）、`gsap`（演出时间轴）；3D 与叙事层 `troika-three-text`（3D SDF 文字）、`simplex-noise`（地貌噪声）、`three-mesh-bvh`（空间碰撞加速）、`@dgreenheck/ez-tree`（有机分叉树骨架 + 统一 Ori×Fe 着色器覆写）与 `yuka`（白色光鱼 Boids 集群）。
+  - 落成 `src/games/the-fish/` 可复用 8 章框架，并实装 **序章·梦**（星夜明镜湖、ez-tree 银白巨树、32 条 yuka 白光鱼灵体、3D 浮空诗句、轻唤升起 6 块沉石与白光转场）及 **第一章·起点**（晨雾鱼尾村落、6 座木屋、5 名静默低语村民、村口铁链锁闸、`沉息·听鱼` 三条银蓝隐脉与枯藤古老石拱门），通过 `npm run verify:fish` 5 机位实机 WebGL2 零报错验收。
