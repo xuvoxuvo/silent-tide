@@ -1,12 +1,12 @@
 /**
- * Chapter Manager & World Assembler for 《The Fish · 黄金之钟》.
+ * Chapter Manager & World Assembler for 《无声之潮 / The Silent Tide》 (`silent-tide`).
  * Unifies:
  *  - Shared Ori × Fe stylized shader pipeline + real planar mirror reflection Pre-Pass
  *  - `miniplex` ECS + `xstate` v5 narrative state machine + `mitt` typed event bus
  *  - `simplex-noise` terrain generator + `yuka` light-fish flocks + Edith Finch 3D poems + 6s Breath/Pulse
  *  - Clean hot-swappable chapter loading (`prologue` <-> `ch1_departure`, ready for Ch.2..Ch.7)
  *
- * 《The Fish · 黄金之钟》章节总装器与共享渲染/ECS/物理运行时。
+ * 《无声之潮》（`silent-tide`）章节总装器与共享渲染/ECS/物理运行时。
  */
 
 import * as THREE from 'three';

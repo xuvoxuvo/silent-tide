@@ -1,6 +1,6 @@
 /**
- * Scoped MenuContentConfig for 《The Fish · 黄金之钟》.
- * Reuses the clean settings/controls panel markup while injecting The Fish poetic copy & keybinds.
+ * Scoped MenuContentConfig for 《无声之潮 / The Silent Tide》 (`silent-tide`).
+ * Reuses the clean settings/controls panel markup while injecting poetic copy & keybinds.
  */
 
 import { PLAYER_DIMS } from '../../../engine/core/config.js';
@@ -8,7 +8,7 @@ import type { LocaleId, MenuContentConfig, UserSettings } from '../../../engine/
 import { getFeDict } from '../../fe/config/i18n.js';
 import { getFishDict } from './i18n.js';
 
-const FISH_SETTINGS_KEY = 'thefish.settings.v1';
+const FISH_SETTINGS_KEY = 'silent-tide.settings.v1';
 
 const FISH_DEFAULT_SETTINGS: UserSettings = {
   quality: 'auto',
@@ -42,10 +42,10 @@ function buildFishMenuMarkup(locale: LocaleId = 'en'): string {
 <section class="m-screen m-title fish-title" data-s="title" aria-label="${fm.titleWord}">
   <header class="fish-title-head">
     <svg class="fish-emblem" viewBox="0 0 64 28" fill="none" aria-hidden="true">
-      <path d="M6 14C15 5 28 3.5 41 14C28 24.5 15 23 6 14Z" stroke="#f7dfa0" stroke-width="1.2" stroke-linejoin="round" />
-      <path d="M41 14L55 5.5L51 14L55 22.5L41 14Z" stroke="#f7dfa0" stroke-width="1.2" stroke-linejoin="round" />
-      <circle cx="17" cy="13.5" r="1.4" fill="#38e8ff" />
-      <path d="M29 3L30.5 6.5L34 8L30.5 9.5L29 13L27.5 9.5L24 8L27.5 6.5Z" fill="#fce4a6" opacity="0.85" />
+      <path d="M35.2 3.8A6.2 6.2 0 1 0 35.2 14.4A4.7 4.7 0 1 1 35.2 3.8Z" stroke="#f7dfa0" stroke-width="1.15" stroke-linejoin="round" />
+      <path d="M8 19.5C15 16.5 21 16.5 28 19.5C35 22.5 41 22.5 48 19.5C51.5 18 54 18 56 19.5" stroke="#f7dfa0" stroke-width="1.15" stroke-linecap="round" />
+      <path d="M16 24.2C22 22 27 22 32 24.2C37 26.4 42 26.4 48 24.2" stroke="#38e8ff" stroke-width="1" stroke-linecap="round" opacity="0.72" />
+      <circle cx="31.5" cy="9.1" r="1.2" fill="#fce4a6" opacity="0.9" />
     </svg>
     <div class="fish-overline">${fm.overline}</div>
     <h1 class="fish-title-word">${fm.titleWord}</h1>

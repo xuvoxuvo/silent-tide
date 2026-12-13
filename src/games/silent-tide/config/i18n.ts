@@ -1,5 +1,5 @@
 /**
- * Bilingual poetic dictionary for 《The Fish · 黄金之钟》.
+ * Bilingual poetic dictionary for 《无声之潮 / The Silent Tide》 (`silent-tide`).
  * Preserves the exact poetic lines from the 2018 original concept post.
  */
 
@@ -45,7 +45,7 @@ export interface FishDict {
 }
 
 const EN: FishDict = {
-  gameTitle: 'The Fish · The Golden Bell',
+  gameTitle: 'The Silent Tide',
   boot: {
     level: 'Awakening the dream lake…',
     backdrop: 'Folding silver origami canopy…',
@@ -56,8 +56,8 @@ const EN: FishDict = {
     ready: 'Ready to depart',
   },
   menu: {
-    overline: 'THE FISH',
-    titleWord: 'THE GOLDEN BELL',
+    overline: 'AT CENTURY’S END',
+    titleWord: 'THE SILENT TIDE',
     epigraph: 'Walk alone across a vast land, following the dream, to ring the Golden Bell at century’s end',
     deploy: 'Step Into the Dream',
     ch0Label: 'Prologue: Dream',
@@ -72,7 +72,7 @@ const EN: FishDict = {
       ['1 / 2', 'Jump to Prologue (Dream) or Chapter 1 (Departure)'],
       ['F / Esc', 'Clean Sightseeing View / Pause'],
     ],
-    locTitle: 'THE FISH · GOLDEN BELL',
+    locTitle: 'THE SILENT TIDE',
     locSub: 'Prologue: The Dream → Chapter 1: Departure',
   },
   hud: {
@@ -91,7 +91,7 @@ const EN: FishDict = {
 };
 
 const ZH: FishDict = {
-  gameTitle: 'The Fish · 黄金之钟',
+  gameTitle: '无声之潮 · The Silent Tide',
   boot: {
     level: '唤醒星夜心海浅湖…',
     backdrop: '编织银白折纸巨树与极光…',
@@ -102,8 +102,8 @@ const ZH: FishDict = {
     ready: '准备踏出第一步',
   },
   menu: {
-    overline: 'THE FISH',
-    titleWord: '黄金之钟',
+    overline: 'THE SILENT TIDE',
+    titleWord: '无声之潮',
     epigraph: '孤身行走在广袤的大地，遵循梦境的指示，在世纪之末敲响黄金之钟',
     deploy: '步入梦境',
     ch0Label: '序章·梦',
@@ -118,7 +118,7 @@ const ZH: FishDict = {
       ['数字键 1 / 2', '随时切换 序章·梦 / 第一章·起点'],
       ['F / Esc', '隐藏提示纯净观景 / 暂停'],
     ],
-    locTitle: 'THE FISH · 黄金之钟',
+    locTitle: '无声之潮 · THE SILENT TIDE',
     locSub: '序章·梦 → 第一章·起点',
   },
   hud: {

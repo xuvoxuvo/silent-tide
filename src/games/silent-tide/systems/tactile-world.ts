@@ -1,6 +1,6 @@
 /**
  * Living Tactile Interactions, Ecological Particle Pockets, Burst VFX & 4-Layer Origami Wildlife
- * for 《The Fish · 黄金之钟》.
+ * for 《无声之潮 / The Silent Tide》 (`silent-tide`).
  * Upgrades every chapter to 100% living world craft:
  *  - Pooled 320-particle GPU burst system (water splashes, moss spore puffs, flora pollen, chimney smoke,
  *    villagers' downward-sinking life-sand motes, lantern sparks & fountain phantom spray)
@@ -9,7 +9,7 @@
  *  - 4-layer ambient wildlife: Lake Dragonflies, Luminous Moths, Perched/Flushing Origami Birds & Underwater Fish
  *  - Surface-aware footsteps & landings wired directly to 2.4s stereo forest reverb (`fe-audio.ts`)
  *
- * 《The Fish》全场景物理触感交互、生态粒子团、4 层折纸活物与混响拟音系统。
+ * 《无声之潮》全场景物理触感交互、生态粒子团、4 层折纸活物与混响拟音系统。
  */
 
 import * as THREE from 'three';

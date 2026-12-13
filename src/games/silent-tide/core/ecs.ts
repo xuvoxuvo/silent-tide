@@ -1,5 +1,5 @@
 /**
- * Miniplex ECS world & typed component definitions for 《The Fish · 黄金之钟》.
+ * Miniplex ECS world & typed component definitions for 《无声之潮 / The Silent Tide》 (`silent-tide`).
  * Pure data entities (poems, stepping stones, villagers, pulse veins, rune arches, trigger zones)
  * allow all 8 chapters to share unified systems without bloated OOP hierarchies.
  *

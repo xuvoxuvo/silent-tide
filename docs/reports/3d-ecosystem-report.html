@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>02 WebGL2 3D 低模生态、CC0 资产与架构调研报告 — 《The Fish · 黄金之钟》</title>
+  <title>02 WebGL2 3D 低模生态、CC0 资产与架构调研报告 — 《无声之潮 · The Silent Tide》</title>
   <link rel="stylesheet" href="../assets/site.css" />
 </head>
 <body>
   <header class="site-topbar">
     <a class="topbar-brand" href="../index.html">
       <span class="orb"></span>
-      <span>The Fish · 黄金之钟</span>
+      <span>无声之潮 · The Silent Tide</span>
       <span class="sub">/ 02 3D 低模生态调研</span>
     </a>
     <nav class="topbar-nav" aria-label="主导航">
       <a href="../index.html">首页总览</a>
-      <a href="the-fish-level-design.html">01 关卡与叙事设计</a>
+      <a href="silent-tide-level-design.html">01 关卡与叙事设计</a>
       <a class="active" href="3d-ecosystem-report.html">02 3D 低模生态调研</a>
       <a href="art-retrospective.html">03 美术复盘与规范</a>
     </nav>
@@ -358,7 +358,7 @@
               </div>
               <span class="badge skip">暂不引入 · 杀鸡用牛刀</span>
             </div>
-            <p>《The Fish》是步行解谜叙事游戏，不需要载具或成百上千堆叠刚体。引入 1.5MB Wasm 会拖慢首屏加载，用几十 KB 的 <code>three-mesh-bvh</code> 胶囊体碰撞更轻更稳。</p>
+            <p>《无声之潮》是步行解谜叙事游戏，不需要载具或成百上千堆叠刚体。引入 1.5MB Wasm 会拖慢首屏加载，用几十 KB 的 <code>three-mesh-bvh</code> 胶囊体碰撞更轻更稳。</p>
             <div class="eco-foot">
               <span>类别 D · 刚体物理</span>
               <span>替代：three-mesh-bvh</span>
@@ -432,7 +432,7 @@
       <section class="chapter" id="architecture">
         <div class="chapter-head">
           <span class="chapter-num">03</span>
-          <h2>《The Fish》推荐混合资产与运行时架构</h2>
+          <h2>《无声之潮》推荐混合资产与运行时架构</h2>
         </div>
 
         <div class="svg-box">
@@ -549,7 +549,7 @@
 ) {
   <span class="kw">const</span> t = <span class="kw">new</span> <span class="fn">Text</span>();
   t.text = line;
-  t.font = <span class="str">'/fonts/the-fish-subset.woff'</span>; <span class="cm">// &lt; 80KB</span>
+  t.font = <span class="str">'/fonts/silent-tide-subset.woff'</span>; <span class="cm">// &lt; 80KB</span>
   t.fontSize = 0.28;
   t.color = 0xfff3d4;
   t.anchorX = <span class="str">'center'</span>;
@@ -614,8 +614,8 @@
       </section>
 
       <footer class="site-footer">
-        <span>《The Fish · 黄金之钟》· Report 02 3D 低模生态调研</span>
-        <span><a href="the-fish-level-design.html">← 上一篇：01 关卡设计</a> · <a href="art-retrospective.html">下一篇：03 美术复盘 →</a></span>
+        <span>《无声之潮 · The Silent Tide》· Report 02 3D 低模生态调研</span>
+        <span><a href="silent-tide-level-design.html">← 上一篇：01 关卡设计</a> · <a href="art-retrospective.html">下一篇：03 美术复盘 →</a></span>
       </footer>
     </main>
   </div>

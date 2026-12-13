@@ -1,5 +1,5 @@
 /**
- * High-Craft Sculpted Nordic Origami Architecture & Sanctuary Prop Library for 《The Fish · 黄金之钟》.
+ * High-Craft Sculpted Nordic Origami Architecture & Sanctuary Prop Library for 《无声之潮 / The Silent Tide》 (`silent-tide`).
  * Eliminates all bare whitebox primitives with multi-part craftsmanship:
  *  - Multi-layer Nordic timber-frame cottages (stone plinth, porch steps & canopy, rafters, mullioned windows,
  *    flowerboxes, stacked stone chimney)
@@ -9,7 +9,7 @@
  *  - Sculpted mossy rune stepping stones, wooden handcart, oak barrels, garden fences, iron-arm street lanterns
  *  - Multi-layered bowed hooded origami villagers & ethereal Spirit Girl figure
  *
- * 《The Fish》高精北欧折纸建筑、村落家具、雕纹踏石与角色剪影资产库。
+ * 《无声之潮》高精北欧折纸建筑、村落家具、雕纹踏石与角色剪影资产库。
  */
 
 import * as THREE from 'three';

@@ -1,9 +1,9 @@
 /**
- * 《The Fish · 黄金之钟》 GameDefinition manifest.
+ * 《无声之潮 / The Silent Tide》 (`silent-tide`) GameDefinition manifest.
  * Mounts the Miniplex ECS + XState v5 + Mitt + GSAP + Yuka + ez-tree + three-mesh-bvh + Troika/Edith Finch
  * first-person narrative puzzle runtime onto the shared WebGL2 HDR engine.
  *
- * 《The Fish · 黄金之钟》游戏定义入口：接入序章·梦与第一章·起点完整闭环。
+ * 《无声之潮》（项目代号 `silent-tide`）游戏定义入口：接入序章·梦与第一章·起点完整闭环。
  */
 
 import * as THREE from 'three';
@@ -63,12 +63,12 @@ function createFishEnemies(_ctx: GameContext): EnemiesModule {
   };
 }
 
-export const theFishGame: GameDefinition = {
-  id: 'the-fish',
-  name: 'THE FISH',
+export const silentTideGame: GameDefinition = {
+  id: 'silent-tide',
+  name: 'THE SILENT TIDE',
   localizedNames: {
-    en: 'The Fish · The Golden Bell',
-    'zh-CN': 'The Fish · 黄金之钟',
+    en: 'The Silent Tide',
+    'zh-CN': '无声之潮',
   },
   defaultSurface: 'moss',
   wetnessControl: { outdoor: 0, indoor: 0 },

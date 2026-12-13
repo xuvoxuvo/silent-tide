@@ -1,12 +1,12 @@
 /**
- * First-Person Narrative Game Controller for 《The Fish · 黄金之钟》.
+ * First-Person Narrative Game Controller for 《无声之潮 / The Silent Tide》 (`silent-tide`).
  * Coordinates:
  *  - XState v5 chapter/puzzle progression (`level.machine`)
  *  - Mitt typed event bus (`level.bus`)
  *  - GSAP white-fade seamless transitions (`Prologue: The Dream` -> `Chapter 1: Departure`)
  *  - Scoped poetic minimal HUD (chapter title card, subtle toast, pulse vignette, F clean view, 1/2 quick chapter switch)
  *
- * 《The Fish · 黄金之钟》主状态与演出控制器（xstate + mitt + gsap 无缝白光切章）。
+ * 《无声之潮》（`silent-tide`）主状态与演出控制器（xstate + mitt + gsap 无缝白光切章）。
  */
 
 import gsap from 'gsap';

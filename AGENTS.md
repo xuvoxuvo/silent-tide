@@ -1,15 +1,15 @@
-# AGENTS.md — 《The Fish · 黄金之钟》 / LUMENWOOD WebGL2 Engine
+# AGENTS.md — 《无声之潮 · The Silent Tide》 (`silent-tide`) / WebGL2 HDR Engine
 
 > 本项目的一页契约。任何 AI 会话开始前必须先读本文件。
-> 当前状态：**《The Fish · 黄金之钟》（`src/games/the-fish/`，默认入口）已完成 9 个核心开源生态库集成（`miniplex` + `xstate` + `mitt` + `gsap` + `troika-three-text` + `simplex-noise` + `three-mesh-bvh` + `@dgreenheck/ez-tree` + `yuka`），并实现可玩的「序章·梦 → 第一章·起点」无缝闭环（支持 `1`/`2` 切章与 `?chapter=0|1`）；`?game=fe`、`?game=saltline`、`?game=breakwater` 保持完整保留**。
+> 当前状态：**《无声之潮 / The Silent Tide》（项目代号 `silent-tide`，目录 `src/games/silent-tide/`，默认入口）已完成 9 个核心开源生态库集成（`miniplex` + `xstate` + `mitt` + `gsap` + `troika-three-text` + `simplex-noise` + `three-mesh-bvh` + `@dgreenheck/ez-tree` + `yuka`），并实现可玩的「序章·梦 → 第一章·起点」无缝闭环（支持 `1`/`2` 切章与 `?chapter=0|1`）；`?game=fe`、`?game=saltline`、`?game=breakwater` 保持完整保留**。
 > 过去的 Rust/Bevy/Avian 实现已完整归档在分支 `archive/rust-bevy` 与标签 `backup/rust-bevy-final`。
 
 ## 1. 项目定位
 
-基于可复用 WebGL2 HDR 通用引擎（`src/engine/`），打造全程第一人称沉浸叙事解谜游戏 **《The Fish · 黄金之钟》**（核心命题：*“孤身行走在广袤的大地，遵循梦境的指示和内心的答案，在世纪之末敲响黄金之钟。”*）。
+基于可复用 WebGL2 HDR 通用引擎（`src/engine/`），打造全程第一人称沉浸叙事解谜游戏 **《无声之潮》（The Silent Tide，项目代号 `silent-tide`）**（核心命题：*“孤身行走在广袤的大地，遵循梦境的指示和内心的答案，在世纪之末敲响黄金之钟。”*）。
 
 - **GitHub Pages 图文文档总站（可直接静态托管）**：[docs/index.html](docs/index.html)
-- **8 章完整关卡与叙事设计案（优先阅读）**：[docs/design/the-fish-level-design.md](docs/design/the-fish-level-design.md) / [HTML 图文版](docs/reports/the-fish-level-design.html)
+- **8 章完整关卡与叙事设计案（优先阅读）**：[docs/design/silent-tide-level-design.md](docs/design/silent-tide-level-design.md) / [HTML 图文版](docs/reports/silent-tide-level-design.html)
 - **3D Low-Poly 三方库、CC0 资产与架构调研报告**：[docs/research/3d-ecosystem-report.md](docs/research/3d-ecosystem-report.md) / [HTML 交互版](docs/reports/3d-ecosystem-report.html)
 - **80→95 分《Ori × Fe》美术复盘与规范手册**：[docs/design/lumenwood-retrospective.md](docs/design/lumenwood-retrospective.md) / [HTML 实机画廊版](docs/reports/art-retrospective.html)
 - 设计变更日志：[docs/design/CHANGELOG.md](docs/design/CHANGELOG.md)
@@ -37,10 +37,10 @@
 ## 3. 常用命令
 
 ```powershell
-npm run dev          # Vite 本地开发服务器（默认启动 《The Fish · 黄金之钟》序章 + 第一章）
+npm run dev          # Vite 本地开发服务器（默认启动 《无声之潮 · The Silent Tide》序章 + 第一章）
 npm run typecheck    # Strict TypeScript 类型检查（allowJs: false）
 npm run build        # 生产构建到 dist/（Vite 打包产物，用于预览与静态托管，不提交 Git）
-npm run verify:fish  # 运行 《The Fish · 黄金之钟》5 机位实机截图与序章/第一章全解谜冒烟验证（日常主力门禁）
+npm run verify:tide  # 运行 《无声之潮》6 机位实机截图与序章/第一章全解谜冒烟验证（日常主力门禁）
 npm run verify:fe    # 运行 LUMENWOOD · 萤林 5 机位实机截图与互动冒烟验证（?game=fe）
 npm run verify       # 运行 Saltline Playwright 14 项视觉基线（仅修改 src/engine/ 或 src/games/saltline/ 时运行）
 npm run verify:bw    # 运行 Breakwater-09 无头渲染截图与双语/交互冒烟测试（?game=breakwater）

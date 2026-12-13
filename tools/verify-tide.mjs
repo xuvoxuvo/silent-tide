@@ -1,5 +1,5 @@
 /**
- * Headless Chrome WebGL2 verification & gameplay smoke suite for 《The Fish · 黄金之钟》.
+ * Headless Chrome WebGL2 verification & gameplay smoke suite for 《无声之潮 / The Silent Tide》 (`silent-tide`).
  * Verifies:
  *  1. Prologue Title Screen (mirror heart lake, ez-tree Silver Spirit Tree, yuka white light-fish flock)
  *  2. Prologue Gameplay + 3D Floating Poems + Echo raising 6 submerged stepping stones
@@ -15,7 +15,7 @@ import { chromium } from 'playwright-core';
 
 const CHROME_PATH = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const ROOT = process.cwd();
-const OUT_DIR = path.resolve(ROOT, 'tools/shots/fish');
+const OUT_DIR = path.resolve(ROOT, 'tools/shots/silent-tide');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -98,7 +98,7 @@ try {
     fish: window.__fishState?.(),
     deploy: document.querySelector('[data-act="deploy"]')?.textContent?.trim() || '',
   }));
-  await page.screenshot({ path: path.join(OUT_DIR, 'fish-01-prologue-title.png') });
+  await page.screenshot({ path: path.join(OUT_DIR, 'tide-01-prologue-title.png') });
   console.log(`  [SHOT 1] Prologue Title | deploy="${titleState.deploy}" | err=${titleState.errors.length + pageErrs.length}`);
 
   // 2. Enter Prologue -> move near lake -> cast Echo to raise 6 stepping stones
@@ -113,7 +113,7 @@ try {
   });
   await page.waitForTimeout(1600);
   const prologueState = await page.evaluate(() => window.__fishState?.());
-  await page.screenshot({ path: path.join(OUT_DIR, 'fish-02-prologue-echo.png') });
+  await page.screenshot({ path: path.join(OUT_DIR, 'tide-02-prologue-echo.png') });
   console.log(`  [SHOT 2] Prologue Echo  | stonesRaised=${prologueState?.stonesRaised} echoCount=${prologueState?.echoCount} err=${prologueState?.errors}`);
   if (!prologueState?.stonesRaised || prologueState.echoCount < 1) allOk = false;
 
@@ -124,7 +124,7 @@ try {
   });
   await page.waitForTimeout(1100);
   const ch1State = await page.evaluate(() => window.__fishState?.());
-  await page.screenshot({ path: path.join(OUT_DIR, 'fish-03-ch1-village.png') });
+  await page.screenshot({ path: path.join(OUT_DIR, 'tide-03-ch1-village.png') });
   console.log(`  [SHOT 3] Ch.1 Village   | chapter=${ch1State?.chapter} ecs=${ch1State?.ecsEntities} err=${ch1State?.errors}`);
   if (ch1State?.chapter !== 'ch1_departure') allOk = false;
 
@@ -137,7 +137,7 @@ try {
     window.__fishApi.castEcho();
   });
   await page.waitForTimeout(900);
-  await page.screenshot({ path: path.join(OUT_DIR, 'fish-04-ch1-fountain.png') });
+  await page.screenshot({ path: path.join(OUT_DIR, 'tide-04-ch1-fountain.png') });
   console.log(`  [SHOT 4] Ch.1 Fountain  | echoCount=${(await page.evaluate(() => window.__fishState?.().echoCount))}`);
 
   // 5. Chapter 1 · Pulse (`沉息·听鱼`) reveals dual-layer silver-blue & gold veins past the roofed well
@@ -147,7 +147,7 @@ try {
   });
   await page.waitForTimeout(900);
   const pulseState = await page.evaluate(() => window.__fishState?.());
-  await page.screenshot({ path: path.join(OUT_DIR, 'fish-05-ch1-pulse.png') });
+  await page.screenshot({ path: path.join(OUT_DIR, 'tide-05-ch1-pulse.png') });
   console.log(`  [SHOT 5] Ch.1 Pulse     | pulseActive=${pulseState?.pulseActive} veinsSeen=${pulseState?.pulseSeenInVillage} err=${pulseState?.errors}`);
   if (!pulseState?.pulseActive || !pulseState?.pulseSeenInVillage) allOk = false;
 
@@ -162,7 +162,7 @@ try {
   });
   await page.waitForTimeout(1200);
   const archState = await page.evaluate(() => window.__fishState?.());
-  await page.screenshot({ path: path.join(OUT_DIR, 'fish-06-ch1-arch.png') });
+  await page.screenshot({ path: path.join(OUT_DIR, 'tide-06-ch1-arch.png') });
   console.log(`  [SHOT 6] Ch.1 Rune Arch | archLit=${archState?.ch1ArchLit} err=${archState?.errors}`);
   if (!archState?.ch1ArchLit) allOk = false;
 
@@ -179,7 +179,7 @@ try {
 }
 
 if (!allOk) {
-  console.error('THE FISH VERIFICATION FAILED!');
+  console.error('SILENT TIDE VERIFICATION FAILED!');
   process.exit(1);
 }
-console.log('ALL THE FISH VERIFICATION CHECKS PASSED!');
+console.log('ALL SILENT TIDE VERIFICATION CHECKS PASSED!');

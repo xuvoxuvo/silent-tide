@@ -1,5 +1,5 @@
 /**
- * Strongly-typed Mitt event bus for 《The Fish · 黄金之钟》.
+ * Strongly-typed Mitt event bus for 《无声之潮 / The Silent Tide》 (`silent-tide`).
  * Decouples chapter puzzles, 3D floating poems, audio cues, flock AI, and HUD overlays.
  *
  * 基于 mitt 的类型安全事件总线：解耦章节解谜、3D 空间浮空诗句、光鱼集群、音效与极简 HUD。

@@ -1,4 +1,4 @@
-/* Shared UI runtime for 《The Fish · 黄金之钟》 GitHub Pages documentation site
+/* Shared UI runtime for 《无声之潮 · The Silent Tide》 (`silent-tide`) GitHub Pages documentation site
    Zero external CDN dependencies — supports Lightbox, Scroll-Spy TOC, and Category Filter */
 (function () {
   'use strict';

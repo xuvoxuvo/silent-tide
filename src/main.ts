@@ -1,18 +1,18 @@
 /**
  * Thin application entry point selecting GameDefinition:
- *  - default: `theFishGame` (《The Fish · 黄金之钟》 Prologue + Chapter 1, supports `?chapter=0|1`)
+ *  - default: `silentTideGame` (《无声之潮 · The Silent Tide》 Prologue + Chapter 1, supports `?chapter=0|1`)
  *  - `?game=fe`: `feForestGame` (LUMENWOOD 80-pt benchmark)
  *  - `?game=saltline`: `saltlineGame` (Saltline regression baseline)
  *  - `?game=breakwater`: `breakwaterGame`
  *
- * 薄应用入口：默认启动《The Fish · 黄金之钟》（保留 `?game=fe` / `?game=saltline` / `?game=breakwater` 切换）。
+ * 薄应用入口：默认启动《无声之潮 · The Silent Tide》（保留 `?game=fe` / `?game=saltline` / `?game=breakwater` 切换）。
  */
 
 import { runGameApp } from './engine/runtime/app.js';
 import { breakwaterGame } from './games/breakwater/index.js';
 import { feForestGame } from './games/fe/index.js';
 import { saltlineGame } from './games/saltline/index.js';
-import { theFishGame } from './games/the-fish/index.js';
+import { silentTideGame } from './games/silent-tide/index.js';
 
 const params = new URLSearchParams(location.search);
 const gameParam = params.get('game');
@@ -23,6 +23,6 @@ const selected =
       ? breakwaterGame
       : gameParam === 'fe'
         ? feForestGame
-        : theFishGame;
+        : silentTideGame;
 
 runGameApp(selected);

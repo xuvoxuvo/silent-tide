@@ -1,5 +1,5 @@
 /**
- * XState v5 deterministic chapter & puzzle progression state machine for 《The Fish · 黄金之钟》.
+ * XState v5 deterministic chapter & puzzle progression state machine for 《无声之潮 / The Silent Tide》 (`silent-tide`).
  * Prevents invalid puzzle states and cleanly coordinates Prologue -> Chapter 1 (and future Ch.2..Ch.7).
  *
  * 基于 XState v5 的章节与谜题状态机：严格管控序章·梦 → 第一章·起点（及后续 8 章）进度流转。

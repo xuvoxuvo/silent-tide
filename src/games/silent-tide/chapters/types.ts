@@ -1,5 +1,5 @@
 /**
- * Unified Chapter contract for all 8 chapters of 《The Fish · 黄金之钟》.
+ * Unified Chapter contract for all 8 chapters of 《无声之潮 / The Silent Tide》 (`silent-tide`).
  * Every chapter owns its own scene group, terrain height query, colliders, lighting/fog palette,
  * and clean `dispose()` so transitioning between chapters has zero leaks.
  *
