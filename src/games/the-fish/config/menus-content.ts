@@ -39,22 +39,34 @@ function buildFishMenuMarkup(locale: LocaleId = 'en'): string {
 <div class="m-veil"></div>
 <div class="m-bars"><i></i><i></i></div>
 
-<section class="m-screen m-title" data-s="title" aria-label="${fm.titleWord}">
-  <div class="m-title-main">
-    <div class="m-eyebrow"><span class="m-tag">${fm.eyebrowTag}</span><span>${fm.eyebrowUnit}</span><span class="m-dim">${fm.eyebrowSub}</span></div>
-    <h1 class="m-word">${fm.titleWord}</h1>
-    <p class="m-premise">${fm.premise}</p>
-    <div class="m-actions">
-      <button class="btn primary" data-act="deploy">${fm.deploy}</button>
-      <button class="btn" data-act="settings">${base.settings}</button>
-      <button class="btn m-only-narrow" data-act="controls">${base.controls}</button>
-    </div>
-    <p class="m-note">${fm.titleNote}</p>
+<section class="m-screen m-title fish-title" data-s="title" aria-label="${fm.titleWord}">
+  <header class="fish-title-head">
+    <svg class="fish-emblem" viewBox="0 0 64 28" fill="none" aria-hidden="true">
+      <path d="M6 14C15 5 28 3.5 41 14C28 24.5 15 23 6 14Z" stroke="#f7dfa0" stroke-width="1.2" stroke-linejoin="round" />
+      <path d="M41 14L55 5.5L51 14L55 22.5L41 14Z" stroke="#f7dfa0" stroke-width="1.2" stroke-linejoin="round" />
+      <circle cx="17" cy="13.5" r="1.4" fill="#38e8ff" />
+      <path d="M29 3L30.5 6.5L34 8L30.5 9.5L29 13L27.5 9.5L24 8L27.5 6.5Z" fill="#fce4a6" opacity="0.85" />
+    </svg>
+    <div class="fish-overline">${fm.overline}</div>
+    <h1 class="fish-title-word">${fm.titleWord}</h1>
+    <i class="fish-rule" aria-hidden="true"></i>
+  </header>
+
+  <div class="fish-title-spacer" aria-hidden="true"></div>
+
+  <div class="fish-title-dock">
+    <p class="fish-epigraph">${fm.epigraph}</p>
+    <button class="btn primary fish-start-btn" data-act="deploy">${fm.deploy}</button>
+    <nav class="fish-subnav" aria-label="${fm.titleWord}">
+      <button class="fish-link" type="button" data-act="chapter-prologue">${fm.ch0Label}</button>
+      <span class="fish-dot" aria-hidden="true">·</span>
+      <button class="fish-link" type="button" data-act="chapter-ch1">${fm.ch1Label}</button>
+      <span class="fish-sep" aria-hidden="true"></span>
+      <button class="fish-link" type="button" data-act="settings">${fm.settingsLink}</button>
+      <span class="fish-dot" aria-hidden="true">·</span>
+      <button class="fish-link" type="button" data-act="controls">${fm.controlsLink}</button>
+    </nav>
   </div>
-  <aside class="m-legend" aria-label="${base.legendTitle}">
-    <div>${fm.legendGlanceTop}</div>
-    <div>${fm.legendGlanceBot}</div>
-  </aside>
 </section>
 
 <section class="m-screen m-card" data-s="paused" aria-label="${base.pausedHeading}">

@@ -34,33 +34,330 @@ export function createFishGame(ctx: GameContext): GameModule {
 
   document.body.dataset.game = 'fish';
 
-  // Scoped Nordic Twilight Indigo + Golden Bell minimal poetic styling
+  // Scoped Nordic Twilight Indigo + Golden Bell poetic art-house styling
   const styleEl = document.createElement('style');
   styleEl.id = 'fish-ui-style';
   styleEl.textContent = `
     body[data-game="fish"] #hud { display: none !important; }
-    body[data-game="fish"] .m-veil {
-      background: linear-gradient(90deg, rgba(6,9,24,.82) 0%, rgba(12,18,42,.48) 50%, rgba(6,9,24,.12) 100%);
+
+    /* ---- Boot Screen ---- */
+    body[data-game="fish"] #boot {
+      background: radial-gradient(circle at 50% 42%, #0e1638 0%, #060918 75%);
     }
-    body[data-game="fish"] .m-bars i {
-      background: linear-gradient(180deg, rgba(4,7,18,.68), transparent);
+    body[data-game="fish"] .boot-mark {
+      font-family: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(28px, 5vw, 54px);
+      letter-spacing: 0.28em;
+      margin-right: -0.28em;
+      color: #fbf4e2;
+      text-shadow: 0 0 28px rgba(245, 204, 112, 0.35);
     }
-    body[data-game="fish"] .m-tag {
-      background: rgba(245, 196, 81, .14);
-      border-color: rgba(245, 196, 81, .52);
-      color: #fde08d;
+    body[data-game="fish"] .boot-sub {
+      color: rgba(188, 214, 255, 0.72);
+      letter-spacing: 0.2em;
     }
-    html body[data-game="fish"] .m-word {
-      color: #f6f0dc;
-      font-size: clamp(2.1rem, 4.4vw, 3.8rem) !important;
-      letter-spacing: 0.08em;
-      text-shadow: 0 0 34px rgba(245, 196, 81, .35), 0 4px 24px rgba(4, 7, 22, .9);
+    body[data-game="fish"] .boot-bar {
+      height: 1px;
+      background: rgba(155, 192, 255, 0.18);
     }
-    body[data-game="fish"] .btn.primary {
-      background: linear-gradient(135deg, #f5c451, #38e8ff);
-      border-color: rgba(255, 240, 190, .7);
-      color: #060918;
-      font-weight: 700;
+    body[data-game="fish"] .boot-bar i {
+      background: linear-gradient(90deg, #38e8ff, #f5c451);
+      box-shadow: 0 0 10px rgba(245, 196, 81, 0.65);
+    }
+
+    /* ---- Poetic Art-House Title Screen (No FPS bars / briefing card / orange rectangles) ---- */
+    body[data-game="fish"] .m-bars { display: none !important; }
+    body[data-game="fish"] .menu[data-screen="title"] .m-veil {
+      background:
+        radial-gradient(ellipse at 50% 46%, rgba(6, 9, 24, 0) 34%, rgba(4, 7, 20, 0.54) 100%),
+        linear-gradient(180deg, rgba(4, 7, 20, 0.48) 0%, rgba(4, 7, 20, 0) 24%, rgba(4, 7, 20, 0) 68%, rgba(4, 7, 20, 0.68) 100%);
+    }
+    body[data-game="fish"] .menu[data-screen="paused"] .m-veil,
+    body[data-game="fish"] .menu[data-screen="dead"] .m-veil,
+    body[data-game="fish"] .menu[data-screen="complete"] .m-veil {
+      background: rgba(5, 8, 22, 0.56);
+      backdrop-filter: blur(6px);
+    }
+
+    @keyframes fishFadeDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fishFadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    body[data-game="fish"] .fish-title {
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      padding: clamp(14px, 2.8vh, 36px) 24px clamp(18px, 3.8vh, 42px);
+    }
+    body[data-game="fish"] .fish-title-head {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      animation: fishFadeDown 1.1s ease both;
+    }
+    body[data-game="fish"] .fish-emblem {
+      width: 44px;
+      height: 22px;
+      opacity: 0.9;
+      filter: drop-shadow(0 0 10px rgba(245, 204, 108, 0.55));
+    }
+    body[data-game="fish"] .fish-overline {
+      font: 400 11px/1 var(--f-mono);
+      letter-spacing: 0.52em;
+      padding-left: 0.52em;
+      color: rgba(245, 218, 146, 0.78);
+      text-transform: uppercase;
+    }
+    body[data-game="fish"] .fish-title-word {
+      font-family: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(28px, 4.2vw, 56px);
+      line-height: 1.15;
+      letter-spacing: 0.34em;
+      padding-left: 0.34em;
+      color: #fbf4e2;
+      text-shadow: 0 0 32px rgba(245, 204, 112, 0.32), 0 3px 22px rgba(4, 7, 22, 0.85);
+    }
+    body[data-game="fish"] .fish-rule {
+      display: block;
+      width: 112px;
+      height: 1px;
+      margin-top: 6px;
+      background: linear-gradient(90deg, transparent, rgba(245, 214, 138, 0.72), transparent);
+    }
+    body[data-game="fish"] .fish-title-spacer {
+      flex: 1 1 auto;
+    }
+    body[data-game="fish"] .fish-title-dock {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      animation: fishFadeUp 1.15s ease 0.15s both;
+    }
+    body[data-game="fish"] .fish-epigraph {
+      font-family: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+      font-size: clamp(12.5px, 1.15vw, 15px);
+      line-height: 1.6;
+      letter-spacing: 0.1em;
+      color: rgba(232, 240, 255, 0.82);
+      text-shadow: 0 2px 14px rgba(4, 7, 22, 0.92);
+      max-width: 42em;
+    }
+    body[data-game="fish"] .fish-start-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      border-radius: 999px;
+      min-height: 44px;
+      padding: 0 34px;
+      background: rgba(8, 13, 34, 0.36);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(248, 224, 158, 0.48);
+      color: #fcf4df;
+      font-family: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: 0.34em;
+      padding-left: calc(34px + 0.17em);
+      text-transform: none;
+      box-shadow: 0 0 24px rgba(56, 232, 255, 0.12), inset 0 0 18px rgba(245, 196, 81, 0.08);
+      transition: background 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease, transform 0.28s ease;
+    }
+    body[data-game="fish"] .fish-start-btn::before,
+    body[data-game="fish"] .fish-start-btn::after {
+      content: '✦';
+      font-size: 9px;
+      letter-spacing: 0;
+      color: rgba(245, 214, 138, 0.8);
+      line-height: 1;
+    }
+    body[data-game="fish"] .fish-start-btn:hover {
+      background: rgba(245, 204, 108, 0.16);
+      border-color: rgba(252, 230, 170, 0.85);
+      box-shadow: 0 0 30px rgba(245, 204, 108, 0.28), inset 0 0 18px rgba(245, 196, 81, 0.14);
+      color: #fffaf0;
+      transform: translateY(-1px);
+    }
+    body[data-game="fish"] .fish-start-btn:focus:not(:focus-visible) {
+      outline: none;
+    }
+    body[data-game="fish"] .fish-start-btn:focus-visible {
+      outline: none;
+      border-color: rgba(252, 232, 176, 0.85);
+      box-shadow: 0 0 28px rgba(245, 204, 108, 0.24), inset 0 0 18px rgba(245, 196, 81, 0.12);
+    }
+    body[data-game="fish"] .fish-subnav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px 14px;
+      margin-top: 2px;
+    }
+    body[data-game="fish"] .fish-link {
+      background: none;
+      border: 0;
+      padding: 4px 6px;
+      cursor: pointer;
+      font-family: "Songti SC", "STSong", "PingFang SC", serif;
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      color: rgba(216, 230, 255, 0.72);
+      text-shadow: 0 1px 10px rgba(4, 7, 22, 0.9);
+      transition: color 0.2s ease, text-shadow 0.2s ease;
+    }
+    body[data-game="fish"] .fish-link:hover,
+    body[data-game="fish"] .fish-link:focus-visible {
+      color: #fde5a8;
+      text-shadow: 0 0 14px rgba(245, 204, 108, 0.55);
+      outline: none;
+    }
+    body[data-game="fish"] .fish-dot {
+      color: rgba(245, 214, 138, 0.38);
+      font-size: 12px;
+    }
+    body[data-game="fish"] .fish-sep {
+      width: 1px;
+      height: 11px;
+      background: rgba(216, 230, 255, 0.24);
+      margin: 0 4px;
+    }
+
+    /* ---- Frosted Twilight Pause Card & Settings Drawer ---- */
+    body[data-game="fish"] .m-card {
+      background: rgba(7, 11, 28, 0.84);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(155, 192, 255, 0.22);
+      border-top: 1px solid rgba(245, 204, 112, 0.55);
+      border-radius: 16px;
+      box-shadow: 0 24px 64px rgba(2, 4, 16, 0.72);
+    }
+    body[data-game="fish"] .m-k {
+      color: rgba(245, 214, 138, 0.75);
+      letter-spacing: 0.26em;
+    }
+    body[data-game="fish"] .m-h {
+      font-family: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif !important;
+      font-weight: 400 !important;
+      font-size: 32px !important;
+      letter-spacing: 0.22em;
+      color: #fbf4e2;
+      text-transform: none;
+    }
+    body[data-game="fish"] .m-card .btn {
+      border-radius: 999px;
+      background: rgba(18, 26, 56, 0.52);
+      border: 1px solid rgba(155, 192, 255, 0.24);
+      color: #e6efff;
+      font-family: "Songti SC", "STSong", "PingFang SC", serif;
+      letter-spacing: 0.16em;
+      text-transform: none;
+    }
+    body[data-game="fish"] .m-card .btn:hover {
+      background: rgba(56, 232, 255, 0.12);
+      border-color: rgba(155, 224, 255, 0.55);
+    }
+    body[data-game="fish"] .m-card .btn.primary {
+      background: rgba(245, 204, 108, 0.18);
+      border-color: rgba(248, 224, 158, 0.62);
+      color: #fff6dc;
+      font-weight: 500;
+    }
+    body[data-game="fish"] .m-card .btn.primary:hover {
+      background: rgba(245, 204, 108, 0.3);
+      border-color: #fde5a8;
+    }
+    body[data-game="fish"] .panel {
+      background: rgba(7, 11, 28, 0.9);
+      backdrop-filter: blur(20px);
+      border-left: 1px solid rgba(155, 192, 255, 0.22);
+    }
+    body[data-game="fish"] .panel-h {
+      border-bottom-color: rgba(155, 192, 255, 0.18);
+    }
+    body[data-game="fish"] .tab {
+      font-family: "Songti SC", "STSong", "PingFang SC", serif;
+      letter-spacing: 0.14em;
+      text-transform: none;
+      color: rgba(188, 210, 245, 0.62);
+    }
+    body[data-game="fish"] .tab[aria-selected="true"] {
+      color: #fbf4e2;
+      border-bottom-color: #f5c451;
+    }
+    body[data-game="fish"] .panel .btn.small {
+      border-radius: 999px;
+      border-color: rgba(155, 192, 255, 0.32);
+      background: rgba(18, 26, 56, 0.55);
+      color: #e6efff;
+    }
+    body[data-game="fish"] .row {
+      border-bottom-color: rgba(155, 192, 255, 0.14);
+    }
+    body[data-game="fish"] .row label,
+    body[data-game="fish"] .panel-b h3 {
+      color: rgba(226, 238, 255, 0.88);
+      border-bottom-color: rgba(155, 192, 255, 0.16);
+    }
+    body[data-game="fish"] .seg button {
+      border-color: rgba(155, 192, 255, 0.28);
+      color: rgba(206, 224, 255, 0.72);
+    }
+    body[data-game="fish"] .seg button[aria-pressed="true"] {
+      background: rgba(245, 204, 108, 0.22);
+      border-color: rgba(248, 224, 158, 0.72);
+      color: #fff6dc;
+    }
+    body[data-game="fish"] .slider input::-webkit-slider-runnable-track {
+      background: rgba(155, 192, 255, 0.28);
+    }
+    body[data-game="fish"] .slider input::-moz-range-track {
+      background: rgba(155, 192, 255, 0.28);
+    }
+    body[data-game="fish"] .slider input::-webkit-slider-thumb {
+      width: 14px;
+      height: 14px;
+      margin-top: -6px;
+      border-radius: 50%;
+      background: #f5c451;
+      box-shadow: 0 0 10px rgba(245, 196, 81, 0.75);
+    }
+    body[data-game="fish"] .slider input::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #f5c451;
+      box-shadow: 0 0 10px rgba(245, 196, 81, 0.75);
+    }
+    body[data-game="fish"] .toggle i {
+      border-radius: 999px;
+      border-color: rgba(155, 192, 255, 0.38);
+    }
+    body[data-game="fish"] .toggle i::after {
+      border-radius: 50%;
+      width: 14px;
+      height: 14px;
+      top: 3px;
+    }
+    body[data-game="fish"] .toggle[aria-pressed="true"] i {
+      border-color: #f5c451;
+    }
+    body[data-game="fish"] .toggle[aria-pressed="true"] i::after {
+      background: #f5c451;
+    }
+    body[data-game="fish"] .menu button:focus-visible,
+    body[data-game="fish"] .menu input:focus-visible {
+      outline-color: rgba(248, 224, 158, 0.78);
     }
     #fish-hint-bar {
       position: absolute;
@@ -347,6 +644,18 @@ export function createFishGame(ctx: GameContext): GameModule {
         input.requestLock();
         startPlaying();
       },
+      'chapter-prologue'() {
+        ctx.audio?.resume?.();
+        input.requestLock();
+        switchChapter('prologue', true);
+        setState('playing');
+      },
+      'chapter-ch1'() {
+        ctx.audio?.resume?.();
+        input.requestLock();
+        switchChapter('ch1_departure', true);
+        setState('playing');
+      },
       resume() {
         if (state !== 'paused') return;
         setState('playing');
@@ -498,10 +807,11 @@ export function createFishGame(ctx: GameContext): GameModule {
       if (state === 'title') {
         titleTime += dt;
         const c = level.currentChapter.cinematicCam;
-        const cx = c.pos.x + Math.sin(titleTime * 0.16) * 2.8;
-        const cz = c.pos.z + Math.cos(titleTime * 0.12) * 0.9;
-        ctx.camera.position.set(cx, c.pos.y, cz);
-        ctx.camera.lookAt(c.look);
+        const cx = c.pos.x + Math.sin(titleTime * 0.11) * 1.8;
+        const cy = c.pos.y + Math.sin(titleTime * 0.22) * 0.14;
+        const cz = c.pos.z + Math.cos(titleTime * 0.09) * 0.6;
+        ctx.camera.position.set(cx, cy, cz);
+        ctx.camera.lookAt(c.look.x, c.look.y + 1.85, c.look.z);
         return false;
       }
 

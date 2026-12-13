@@ -17,15 +17,14 @@ export interface FishDict {
     ready: string;
   };
   menu: {
+    overline: string;
     titleWord: string;
-    eyebrowTag: string;
-    eyebrowUnit: string;
-    eyebrowSub: string;
-    premise: string;
+    epigraph: string;
     deploy: string;
-    titleNote: string;
-    legendGlanceTop: string;
-    legendGlanceBot: string;
+    ch0Label: string;
+    ch1Label: string;
+    settingsLink: string;
+    controlsLink: string;
     legendKeys: Array<[string, string]>;
     locTitle: string;
     locSub: string;
@@ -57,16 +56,14 @@ const EN: FishDict = {
     ready: 'Ready to depart',
   },
   menu: {
-    titleWord: 'THE FISH',
-    eyebrowTag: 'PROLOGUE + CH.1',
-    eyebrowUnit: 'FIRST-PERSON NARRATIVE PUZZLE',
-    eyebrowSub: 'WEBGL2 HDR · ORI × FE',
-    premise:
-      '“Walk alone across a vast land, following the dream and your own answer, to ring the Golden Bell at century’s end.”',
+    overline: 'THE FISH',
+    titleWord: 'THE GOLDEN BELL',
+    epigraph: 'Walk alone across a vast land, following the dream, to ring the Golden Bell at century’s end',
     deploy: 'Step Into the Dream',
-    titleNote: 'Left Click / E: Call the Fish (Echo) · Hold Right Click / Q: Listen (Pulse) · 1 / 2: Switch Chapter',
-    legendGlanceTop: 'WASD Move · Space Jump',
-    legendGlanceBot: 'LMB/E Echo · RMB/Q Pulse · 1/2 Chapter',
+    ch0Label: 'Prologue: Dream',
+    ch1Label: 'Ch.1: Departure',
+    settingsLink: 'Settings',
+    controlsLink: 'Controls',
     legendKeys: [
       ['W A S D / Shift', 'Walk / Gentle Sprint'],
       ['Space', 'Jump across stones & broken wall'],
@@ -105,15 +102,14 @@ const ZH: FishDict = {
     ready: '准备踏出第一步',
   },
   menu: {
+    overline: 'THE FISH',
     titleWord: '黄金之钟',
-    eyebrowTag: '序章 · 梦 + 第一章 · 起点',
-    eyebrowUnit: '第一人称沉浸叙事解谜',
-    eyebrowSub: 'THE FISH · WEBGL2 HDR',
-    premise: '“孤身行走在广袤的大地，遵循梦境的指示和内心的答案，在世纪之末敲响黄金之钟。”',
+    epigraph: '孤身行走在广袤的大地，遵循梦境的指示，在世纪之末敲响黄金之钟',
     deploy: '步入梦境',
-    titleNote: '左键 / E：轻唤唤鱼 · 长按右键 / Q：沉息听鱼 · 数字键 1 / 2：随时切换序章与第一章',
-    legendGlanceTop: 'WASD 漫步 · 空格 跳跃',
-    legendGlanceBot: '左键/E 轻唤 · 右键/Q 沉息 · 1/2 切章',
+    ch0Label: '序章·梦',
+    ch1Label: '第一章·起点',
+    settingsLink: '设置',
+    controlsLink: '操作指南',
     legendKeys: [
       ['W A S D / Shift', '漫步 / 轻快奔跑'],
       ['空格 Space', '跳跃（跨越 2.2m 断墙与踏脚石）'],

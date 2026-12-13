@@ -40,6 +40,7 @@ export interface FishLevelModule extends LevelModule {
 }
 
 export function createFishLevel(ctx: GameContext): FishLevelModule {
+  document.body.dataset.game = 'fish';
   const mats = createFeMaterialSystem(ctx.renderer.getPixelRatio());
   const ecs = createFishEcsWorld();
   const bus = createFishEventBus();
